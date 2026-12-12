@@ -1,0 +1,21 @@
+{
+  "name": "DJ Lewis Móvil",
+  "short_name": "DJ Lewis",
+  "description": "Tus radios y canales de TV en el celular, sin la laptop.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070b24",
+  "theme_color": "#070b24",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Radios", "url": "./index.html?tab=radio", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "TV", "url": "./index.html?tab=tv", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

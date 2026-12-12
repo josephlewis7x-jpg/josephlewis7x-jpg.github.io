@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b24">
+<title>DJ Lewis Móvil</title>
+<link rel="icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="img/dj-lewis.png" alt="">
+  <div class="brand"><b>DJ</b> Lewis</div>
+  <div class="count" id="count"></div>
+</header>
+
+<main>
+  <section class="page on" id="pgRadio">
+    <div class="inst" id="inst" hidden>
+      <div class="r"><img src="img/icon-192.png" alt=""><div><b>Instala DJ Lewis en tu celular</b><small id="instTxt">Con su ícono, abre al toque y sin la barra del navegador.</small></div></div>
+      <div class="btns"><button class="pill" id="instNo">Ahora no</button><button class="pill go" id="instGo">Instalar</button></div>
+    </div>
+    <label class="sbox"><span aria-hidden="true">🔍</span><input type="search" id="q" placeholder="Buscar en mis radios…" autocomplete="off" enterkeyhint="search"></label>
+    <div id="favWrap" hidden>
+      <div class="lbl">★ Favoritas</div>
+      <div class="tiles" id="favTiles"></div>
+      <div class="lbl">Todas</div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="empty" id="empty" hidden></div>
+  </section>
+  <section class="page" id="pgTv">
+    <div class="tvbox" id="tvBox" hidden>
+      <video id="vid" playsinline controls></video>
+      <div class="tvst" id="tvSt"></div>
+      <div class="tvbar">
+        <b id="tvName"></b>
+        <button class="pill" id="tvFull">⛶ Pantalla completa</button>
+        <button class="pill" id="tvVlc" hidden>Abrir en VLC</button>
+        <button class="pill" id="tvSave" hidden aria-label="Guardar en mi lista">☆</button>
+        <button class="pill" id="tvStop" aria-label="Cerrar video">✕</button>
+      </div>
+    </div>
+    <div class="list" id="tvList"></div>
+    <div class="empty" id="tvEmpty" hidden>Todavía no hay canales. En la PC toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
+    <p class="note"><span class="tag in">Aquí</span> se ve dentro de DJ Lewis. <span class="tag vlc">VLC</span> se abre en la app VLC del celular (gratis).</p>
+  </section>
+  <section class="page" id="pgSearch">
+    <form class="sbox" id="fForm" autocomplete="off"><span aria-hidden="true">🔍</span><input type="search" id="fq" placeholder="Nombre o género (cumbia, salsa…)" enterkeyhint="search"><button type="submit" class="go2" aria-label="Buscar">Buscar</button></form>
+    <div class="seg" id="fKind"><button type="button" data-k="radio" class="on">📻 Radios</button><button type="button" data-k="tv">📺 TV</button></div>
+    <div class="chips" id="fChips"></div>
+    <div class="lbl" id="fInfo"></div>
+    <div class="list" id="fList"></div>
+  </section>
+  <section class="page" id="pgSync">
+    <div class="ph2">🔄 Pasar tu lista</div>
+    <div class="card" id="syncCard"></div>
+    <button class="pill go wide" id="syncNow">🔄 Buscar cambios ahora</button>
+    <div class="card mutc">Se actualiza sola cada vez que abres la app con internet.<br><br>Para mandar cambios desde la PC: en DJ Lewis toca <b>📱</b> → <b>🌎 DJ Lewis Móvil</b> → <b>📲 Enviar al celular</b>.</div>
+  </section>
+</main>
+
+<div class="mini" id="mini" hidden>
+  <span class="art sm" id="miniArt"></span>
+  <div class="mt"><b id="miniName"></b><small id="miniSt"></small></div>
+  <button class="mbtn" id="miniPlay" aria-label="Reproducir o pausar">▶</button>
+</div>
+
+<nav class="tabs">
+  <button class="on" data-p="pgRadio"><span>📻</span>Radios</button>
+  <button data-p="pgTv"><span>📺</span>TV</button>
+  <button data-p="pgSearch"><span>🔍</span>Buscar</button>
+  <button data-p="pgSync"><span>🔄</span>Pasar</button>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="shd">
+    <button class="ib" id="shClose" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <b>Sonando</b>
+    <button class="ib star" id="shFav" aria-label="Favorita">☆</button>
+  </div>
+  <div class="art big" id="shArt"></div>
+  <div class="shname" id="shName"></div>
+  <div class="shsub" id="shSub"></div>
+  <div class="st" id="shSt"></div>
+  <div class="ctrl">
+    <button class="cb" id="bPrev" aria-label="Radio anterior">⏮</button>
+    <button class="cb big" id="bPlay" aria-label="Reproducir o pausar">▶</button>
+    <button class="cb" id="bNext" aria-label="Radio siguiente">⏭</button>
+  </div>
+  <div class="vol"><span aria-hidden="true">🔈</span><input type="range" id="vol" min="0" max="100" step="1" value="100" aria-label="Volumen"><span aria-hidden="true">🔊</span></div>
+  <div class="pills">
+    <button class="pill" id="bRenew">🔄 Renovar</button>
+    <button class="pill" id="bSleep">⏰ Apagar: no</button>
+    <button class="pill" id="bSave" hidden>☆ Guardar en mi lista</button>
+    <button class="pill del" id="bDel" hidden>🗑 Quitar de mi lista</button>
+  </div>
+  <p class="note">Sigue sonando con la pantalla apagada. Los controles también aparecen en la notificación del celular.</p>
+</div>
+
+<div class="dlg" id="vlcDlg" hidden>
+  <div class="dlgc">
+    <div class="big">📺</div>
+    <b>Este canal se abre en VLC</b>
+    <p>Para verlo, el celular abrirá la app <b>VLC</b>. Si no la tienes, se abrirá Play Store para instalarla (es gratis). Para volver a DJ Lewis, usa el botón "atrás".</p>
+    <div class="dlgb"><button class="pill" id="vlcNo">Cancelar</button><button class="pill go" id="vlcGo">Abrir en VLC</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<audio id="au" preload="none"></audio>
+<script src="app.js"></script>
+</body>
+</html>

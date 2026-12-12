@@ -1,0 +1,223 @@
+{
+    "v":  1,
+    "at":  1796703235647,
+    "radios":  [
+                   {
+                       "id":  "ecff50d1-ed5d-4845-b1ff-3ec2e8c1ef43",
+                       "name":  "Radio Panamericana",
+                       "url":  "https://mdstrm.com/audio/6598b62dded1380470f4e539/icecast.audio",
+                       "uuid":  "ecff50d1-ed5d-4845-b1ff-3ec2e8c1ef43",
+                       "logo":  "datos/logos/ecff50d1-ed5d-4845-b1ff-3ec2e8c1ef43.png",
+                       "fav":  "https://static-media.streema.com/media/cache/88/74/8874c7e02e56f56b4d18607b234c95ba.jpg",
+                       "cc":  "PE",
+                       "tags":  "90s salsa,latin salsa,salsa",
+                       "kbps":  125
+                   },
+                   {
+                       "id":  "8dc3453d-aec7-4e9c-98d8-825543130b41",
+                       "name":  "Radiomar",
+                       "url":  "https://us-b4-p-e-qg12-audio.cdn.mdstrm.com/live-audio-aw/6839e261d2efddf5bfbc2d3d",
+                       "uuid":  "8dc3453d-aec7-4e9c-98d8-825543130b41",
+                       "logo":  "datos/logos/8dc3453d-aec7-4e9c-98d8-825543130b41.jpg",
+                       "fav":  "http://radiomar.pe/assets/images/imagen-Radiomar-enVivo.jpg",
+                       "cc":  "PE",
+                       "tags":  "musica peruanas,salsa",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "a24b7e8c-d627-434e-ab61-61ab7b31ccec",
+                       "name":  "La Kalle 96.1",
+                       "url":  "https://lakalle.egostreaming.pe/radio/a7b9c3e4567f8d0123456789/",
+                       "uuid":  "a24b7e8c-d627-434e-ab61-61ab7b31ccec",
+                       "logo":  "datos/logos/a24b7e8c-d627-434e-ab61-61ab7b31ccec.svg",
+                       "fav":  "https://estacionesfm.com/imgfm/imgfm/aedftgh158.png",
+                       "cc":  "PE",
+                       "tags":  "cumbia,pop latino,salsa",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "cd917b43-a65d-4f09-a08f-699284125550",
+                       "name":  "Radio Moda 97.3 FM",
+                       "url":  "https://us-b4-p-e-zs14-audio.cdn.mdstrm.com/live-audio-aw/6839e1c82cc4c480fcd318dd",
+                       "uuid":  "cd917b43-a65d-4f09-a08f-699284125550",
+                       "fav":  "https://static-media.streema.com/media/cache/96/c3/96c30e7a59031307d30f29c426f20a37.png",
+                       "cc":  "PE",
+                       "tags":  "latin,reggae,reggaeton,salsa,urban",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "8d0aec80-3705-4068-b982-866e5a3a3a3b",
+                       "name":  "Radio Onda Cero",
+                       "url":  "https://mdstrm.com/audio/5fada54116646e098d97e6a5/icecast.audio",
+                       "uuid":  "8d0aec80-3705-4068-b982-866e5a3a3a3b",
+                       "logo":  "datos/logos/8d0aec80-3705-4068-b982-866e5a3a3a3b.jpg",
+                       "fav":  "https://www.ondacero.com.pe/favicon.ico",
+                       "cc":  "PE",
+                       "tags":  "urban contemporary,urban music",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "3c0ef243-094c-4e34-b43a-6eca2fa24d3f",
+                       "name":  "RADIO MEGA MIX 96.7 FM Perú",
+                       "url":  "https://mdstrm.com/audio/5fada56fe4e09508207a7951/icecast.audio",
+                       "uuid":  "3c0ef243-094c-4e34-b43a-6eca2fa24d3f",
+                       "logo":  "datos/logos/3c0ef243-094c-4e34-b43a-6eca2fa24d3f.png",
+                       "cc":  "PE",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "ecebae23-5172-46c9-bca0-d710f5d79482",
+                       "name":  "Karibeña",
+                       "url":  "https://karibena.egostreaming.pe/radio/6898b6e52d9e088a6de159/",
+                       "uuid":  "ecebae23-5172-46c9-bca0-d710f5d79482",
+                       "logo":  "datos/logos/ecebae23-5172-46c9-bca0-d710f5d79482.svg",
+                       "fav":  "https://statics.lakaribena.com.pe/rk/img/global/favicon.svg",
+                       "cc":  "PE",
+                       "kbps":  96
+                   },
+                   {
+                       "id":  "u45ccdf1038c4b2bf",
+                       "name":  "RADIO COMAS FM",
+                       "url":  "https://servistreampro.info:9312/stream?icy=http",
+                       "logo":  "datos/logos/u45ccdf1038c4b2bf.png"
+                   },
+                   {
+                       "id":  "bc53e466-22f6-42f9-a336-bff0c9502975",
+                       "name":  "Nueva Q",
+                       "url":  "https://mdstrm.com/audio/6839e1f153fcf56d988d5943/live.m3u8?property=aiir",
+                       "uuid":  "bc53e466-22f6-42f9-a336-bff0c9502975",
+                       "logo":  "datos/logos/bc53e466-22f6-42f9-a336-bff0c9502975.png",
+                       "fav":  "https://mmo.aiircdn.com/766/65031e32c1e74.png",
+                       "cc":  "PE",
+                       "kbps":  130,
+                       "hls":  true
+                   },
+                   {
+                       "id":  "2af0f3d1-b8ae-47ef-a05f-50259205b066",
+                       "name":  "Onda Cero te Activa",
+                       "url":  "https://mdstrm.com/audio/6598b65ab398c90871aff8cc/icecast.audio",
+                       "uuid":  "2af0f3d1-b8ae-47ef-a05f-50259205b066",
+                       "fav":  "https://www.ondacero.com.pe/favicon.ico",
+                       "cc":  "PE",
+                       "tags":  "latin pop reguetón",
+                       "kbps":  125
+                   },
+                   {
+                       "id":  "10d89502-8cb5-4d7e-9dd7-502a2b4b8b93",
+                       "name":  "Radio Planeta",
+                       "url":  "https://us-b4-p-e-jn18-audio.cdn.mdstrm.com/live-audio-aw/6839e274f40e6b9832e37633?aid=68386a6e44ba64f6064b25c9\u0026pid=XCjk5jKHdZ70qhEDSmxLOrt4Wt4uFB3w\u0026sid=vpseitxdPyRFvFeuL2tdzKVAaDfHpwnl\u0026uid=G1y8SsWzwRbxxrlV6zfVsIuXp0yaVbCM\u0026es=us-b4-p-e-jn18-audio.cdn.mdstrm.com\u0026ote=1786742777112\u0026ot=ZfUrOwFwCXCkowILFIRcSw\u0026proto=https\u0026pz=us\u0026cP=128000\u0026awCollectionId=68386a6e44ba64f6064b25c9\u0026liveId=6839e274f40e6b9832e37633\u0026referer=https%3A%2F%2Fwww.radiosdelperu.com.pe%2F\u0026listenerId=G1y8SsWzwRbxxrlV6zfVsIuXp0yaVbCM",
+                       "uuid":  "10d89502-8cb5-4d7e-9dd7-502a2b4b8b93",
+                       "fav":  "https://static.mytuner.mobi/media/radios-150px/983/radio-planeta.cdb39ceb.png",
+                       "cc":  "PE",
+                       "tags":  "musica en ingles",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "3e758e7e-63e2-4517-96d6-8dc95b691b42",
+                       "name":  "Z Rock \u0026 Pop",
+                       "url":  "https://radioz.egostreaming.pe/radio/3e4f6a1b2c3d4e567890abcd/",
+                       "uuid":  "3e758e7e-63e2-4517-96d6-8dc95b691b42",
+                       "fav":  "https://statics.zrockandpop.com.pe/rk/img/global/logo.radioz.svg",
+                       "cc":  "PE",
+                       "tags":  "classic rock,pop en español e inglés",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "8e04a928-6d52-41ea-9b23-8f21d3c0449c",
+                       "name":  "Studio 92 (92.5 FM Lima)",
+                       "url":  "https://mdstrm.com/audio/5fada553978fe1080e3ac5ea/icecast.audio",
+                       "uuid":  "8e04a928-6d52-41ea-9b23-8f21d3c0449c",
+                       "fav":  "https://static.mytuner.mobi/media/radios-150px/gScBgqwDEp.jpg",
+                       "cc":  "PE",
+                       "tags":  "música electrónica",
+                       "kbps":  192
+                   },
+                   {
+                       "id":  "0c773186-a382-4978-8e01-5650d325132d",
+                       "name":  "Radio Oxígeno",
+                       "url":  "https://mdstrm.com/audio/5fab0687bcd6c2389ee9480c/live.m3u8",
+                       "uuid":  "0c773186-a382-4978-8e01-5650d325132d",
+                       "fav":  "https://graph.facebook.com/RadioOxigenoFM/picture?width=200\u0026height=200",
+                       "cc":  "PE",
+                       "tags":  "música,pop,rock",
+                       "kbps":  130,
+                       "hls":  true
+                   },
+                   {
+                       "id":  "c52826d6-f6e8-4821-aba3-b10d6b5f2970",
+                       "name":  "Ritmo Romántica",
+                       "url":  "https://us-b4-p-e-qg12-audio.cdn.mdstrm.com/live-audio-aw/6839e2376607bdf6b2fcde27?aid=68386a6e44ba64f6064b25c9\u0026pid=YQeaeSlag6v2H3vMjcaXlG6JY5aPlYRL\u0026sid=vpseitxdPyRFvFeuL2tdzKVAaDfHpwnl\u0026uid=G1y8SsWzwRbxxrlV6zfVsIuXp0yaVbCM\u0026es=us-b4-p-e-qg12-audio.cdn.mdstrm.com\u0026ote=1786742603697\u0026ot=1qSp-a_aaCMF2DG_fcOxUQ\u0026proto=https\u0026pz=us\u0026cP=128000\u0026awCollectionId=68386a6e44ba64f6064b25c9\u0026liveId=6839e2376607bdf6b2fcde27\u0026referer=https%3A%2F%2Fwww.radiosdelperu.com.pe%2F\u0026listenerId=G1y8SsWzwRbxxrlV6zfVsIuXp0yaVbCM",
+                       "uuid":  "c52826d6-f6e8-4821-aba3-b10d6b5f2970",
+                       "fav":  "https://mmo.aiircdn.com/766/6a97035cd37a8910818.png",
+                       "cc":  "PE",
+                       "tags":  "baladas pop",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "f35944d7-424b-437b-a577-971bb3fccfbd",
+                       "name":  "La Inolvidable 93.7 FM",
+                       "url":  "https://us-b4-p-e-zs14-audio.cdn.mdstrm.com/live-audio-aw/6839e24cf4eacd81ada4e6b4",
+                       "uuid":  "f35944d7-424b-437b-a577-971bb3fccfbd",
+                       "fav":  "https://mmo.aiircdn.com/766/69c18f5b26674.png",
+                       "cc":  "PE",
+                       "tags":  "balada,latin,musica del recuerdo,peru,romantica",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "f116a8a4-061d-4e36-afdc-5b594afcbeb5",
+                       "name":  "Radio Mágica 88.3 FM",
+                       "url":  "https://pe-p1-p-e-xm2-audio.cdn.mdstrm.com/live-audio-aw/6839e28eb3fdc597ac2e2e43?aid=68386a6e44ba64f6064b25c9\u0026amp;pid=feTbRIuYIYCrMwO4fNUTwX6cqyUl3MUo\u0026amp;sid=JkMZvIkbbH8f017OQm8BN32kAZ8TPYUI\u0026amp;uid=HGunCsyBd0aMB34Mc7RhEkRXBlaSib3u\u0026amp;es=pe-p1-p-e-xm2-audio.cdn.mdstrm.com\u0026amp;ote=1767062598351\u0026amp;ot=f8MpWy_qc1rzl0h33cbq6g\u0026amp;proto=https\u0026amp;pz=us\u0026amp;cP=128000\u0026amp;awCollectionId=68386a6e44ba64f6064b25c9\u0026amp;liveId=6839e28eb3fdc597ac2e2e43\u0026amp;listenerId=HGunCsyBd0aMB34Mc7RhEkRXBlaSib3u",
+                       "uuid":  "f116a8a4-061d-4e36-afdc-5b594afcbeb5",
+                       "fav":  "https://mmo.aiircdn.com/766/64637f9984614.png",
+                       "cc":  "PE",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "6c976221-39eb-4418-b959-c9a9699a6473",
+                       "name":  "Radio FELICIDAD 88.9 fm",
+                       "url":  "https://mdstrm.com/audio/5fad731fcf097a068af3c8f7/icecast.audio",
+                       "uuid":  "6c976221-39eb-4418-b959-c9a9699a6473",
+                       "fav":  "https://upload.wikimedia.org/wikipedia/commons/3/39/Felicidadradio2024.svg",
+                       "cc":  "PE",
+                       "tags":  "romanticas del recuerdo",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "4ff4033a-7ce3-463e-89ea-d7e6fa78b7a2",
+                       "name":  "Radio Corazón (94.3 FM Lima)",
+                       "url":  "https://mdstrm.com/audio/5fada514fc16c006bd63370f/icecast.audio",
+                       "uuid":  "4ff4033a-7ce3-463e-89ea-d7e6fa78b7a2",
+                       "logo":  "datos/logos/4ff4033a-7ce3-463e-89ea-d7e6fa78b7a2.jpg",
+                       "fav":  "https://eaudioplayer.radio-grpp.io/static/dist/img/favicons/apple-touch-icon.png?v=2016063020297",
+                       "cc":  "PE",
+                       "tags":  "baladas en español,musica romantica",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "320f8ba3-2d7b-422c-af88-09b0b526eca5",
+                       "name":  "Radio RPP Noticias",
+                       "url":  "https://mdstrm.com/audio/5fab3416b5f9ef165cfab6e9/icecast.audio",
+                       "uuid":  "320f8ba3-2d7b-422c-af88-09b0b526eca5",
+                       "fav":  "https://mds.rpp-noticias.io/static/img/favicons/apple-touch-icon-120x120.png",
+                       "cc":  "PE",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "a29da81b-602e-4d1f-b27a-44823d94e1ed",
+                       "name":  "Radio Exitosa",
+                       "url":  "https://neptuno-2-audio.mediaserver.digital/79525baf-b0f5-4013-a8bd-3c5c293c6561",
+                       "uuid":  "a29da81b-602e-4d1f-b27a-44823d94e1ed",
+                       "logo":  "datos/logos/a29da81b-602e-4d1f-b27a-44823d94e1ed.svg",
+                       "fav":  "https://statics.exitosanoticias.pe/exitosa/img/global/favicon.png",
+                       "cc":  "PE",
+                       "tags":  "news,noticias",
+                       "kbps":  128
+                   },
+                   {
+                       "id":  "uc594a070afccabfb",
+                       "name":  "Orban Opticodec-PC Encoder",
+                       "url":  "https://sp.oyotunstream.com:8110/;",
+                       "logo":  "datos/logos/uc594a070afccabfb.png"
+                   }
+               ]
+}

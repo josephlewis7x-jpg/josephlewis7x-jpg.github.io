@@ -1,0 +1,86 @@
+{
+    "v":  1,
+    "at":  1796703235728,
+    "channels":  [
+                     {
+                         "id":  "t43ebfbcd85f68ce7",
+                         "name":  "Latina",
+                         "url":  "http://190.93.224.42/LATINA/index.m3u8",
+                         "logo":  "https://i.imgur.com/MOsWriY.png",
+                         "q":  1080,
+                         "cat":  "General"
+                     },
+                     {
+                         "id":  "t5f1c17dba4efa4f0",
+                         "name":  "America Television",
+                         "url":  "http://190.93.224.42/AMERICA-TV/index.m3u8",
+                         "logo":  "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Am%C3%A9rica_Televisi%C3%B3n.svg/500px-Am%C3%A9rica_Televisi%C3%B3n.svg.png",
+                         "q":  1080,
+                         "cat":  "General"
+                     },
+                     {
+                         "id":  "td84b2e06f42b19cf",
+                         "name":  "Panamericana TV",
+                         "url":  "http://45.171.108.253:8888/PANAMERICANA/index.m3u8",
+                         "logo":  "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Logo_Panamericana_2020.png/1280px-Logo_Panamericana_2020.png",
+                         "q":  1080,
+                         "cat":  "General"
+                     },
+                     {
+                         "id":  "t703ce2916cb7103f",
+                         "name":  "ATV (Peru)",
+                         "url":  "http://190.93.224.42/ATV/index.m3u8",
+                         "logo":  "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/ATV_Peru_2025.svg/1920px-ATV_Peru_2025.svg.png",
+                         "q":  1080,
+                         "cat":  "General"
+                     },
+                     {
+                         "id":  "t3699572fd14e8463",
+                         "name":  "TV Peru",
+                         "url":  "http://181.224.200.5:2277/play/a0dx/index.m3u8",
+                         "logo":  "https://i.imgur.com/6io0IrX.png",
+                         "q":  1080,
+                         "cat":  "General"
+                     },
+                     {
+                         "id":  "tec77650692233362",
+                         "name":  "Exitosa TV",
+                         "url":  "http://190.93.224.42/EXITOSA/index.m3u8",
+                         "logo":  "https://i.imgur.com/pu0BSB7.png",
+                         "q":  1080,
+                         "cat":  "Noticias"
+                     },
+                     {
+                         "id":  "tf5b9ce88eb94a431",
+                         "name":  "Nativa",
+                         "url":  "http://187.102.210.46/NATIVATV/index.m3u8",
+                         "logo":  "https://i.imgur.com/Y9k9XSO.png",
+                         "q":  720,
+                         "cat":  "General"
+                     },
+                     {
+                         "id":  "t848ad5acf163422b",
+                         "name":  "Canal N",
+                         "url":  "http://190.108.91.206:9050/play/a0bd/index.m3u8",
+                         "logo":  "https://i.imgur.com/Xytvw3J.png",
+                         "q":  576,
+                         "cat":  "Noticias"
+                     },
+                     {
+                         "id":  "t0791e273ace0e1b9",
+                         "name":  "RPP TV",
+                         "url":  "http://190.93.224.42/RPP/index.m3u8",
+                         "logo":  "https://upload.wikimedia.org/wikipedia/commons/3/36/RPP_logo.png",
+                         "q":  1080,
+                         "cat":  "Noticias"
+                     },
+                     {
+                         "id":  "t0cd6af6441456510",
+                         "name":  "Folklore TV",
+                         "url":  "https://play.folkloretv.pe/StreamSD/index.m3u8",
+                         "logo":  "https://i.imgur.com/QdOGJes.png",
+                         "q":  720,
+                         "cat":  "Música"
+                     }
+                 ]
+}

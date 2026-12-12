@@ -1,0 +1,688 @@
+// DJ Lewis Móvil — radios en el celular sin la laptop (M.1)
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function hue(s) { let h = 7; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('djm.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('djm.' + k, JSON.stringify(v)); } catch { } }
+};
+
+// ---------- nombres y frecuencias (igual que en la PC) ----------
+const RD_LIMA = { rpp: '89.7 FM', rppnoticias: '89.7 FM', exitosa: '95.5 FM', panamericana: '101.1 FM', moda: '97.3 FM', ritmoromantica: '93.1 FM',
+  oxigeno: '102.1 FM', nuevaq: '107.1 FM', studio92: '92.5 FM', planeta: '107.7 FM', ondacero: '98.1 FM', corazon: '94.3 FM', felicidad: '88.9 FM',
+  magica: '88.3 FM', lainolvidable: '93.7 FM', inolvidable: '93.7 FM', lakalle: '96.1 FM', radiomar: '106.3 FM', nacional: '103.9 FM', radionacional: '103.9 FM', capital: '96.7 FM' };
+const rdKey = n => norm(n).replace(/\(.*?\)/g, ' ').replace(/\b(radio|fm|am|lima|peru|en vivo|online)\b/g, ' ').replace(/[\d.,]+/g, ' ').replace(/[^a-z]+/g, '');
+function rdFreq(s) {
+  if (s.freq) return s.freq;
+  const n = String(s.name || '');
+  if (RD_LIMA[rdKey(n)] && (!s.cc || s.cc === 'PE')) return RD_LIMA[rdKey(n)];
+  let m = n.match(/(?:^|[^\d.,])(\d{2,3}[.,]\d{1,2})(?!\d)/);
+  if (m) { const v = parseFloat(m[1].replace(',', '.')); if (v >= 87.5 && v <= 108) return v.toFixed(1) + ' FM'; }
+  m = n.match(/(?:^|\D)(\d{3,4})\s*am\b/i);
+  if (m && +m[1] >= 530 && +m[1] <= 1710) return m[1] + ' AM';
+  return '';
+}
+function rdShort(name) {
+  const E = '(?=[\\s,.)|_-]|$)';
+  let n = String(name || '').replace(/\(.*?\)/g, ' ')
+    .replace(/\b\d{2,3}[.,]\d{1,2}\s*(fm|am|mhz)?/gi, ' ')
+    .replace(new RegExp('\\b\\d{3,4}\\s*(am|fm)' + E, 'gi'), ' ')
+    .replace(new RegExp('[-–|_]\\s*(lima|per[uú]|en vivo|online)' + E + '.*$', 'i'), ' ')
+    .replace(new RegExp('\\b(per[uú]|online|en vivo|fm|am)' + E, 'gi'), ' ')
+    .replace(/\s+/g, ' ').trim();
+  if (n.length > 3 && n === n.toUpperCase()) n = n.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+  return n || String(name || '?');
+}
+const initials = n => (String(n || '?').replace(/^(radio|la|el)\s+/i, '').match(/[A-Za-zÀ-ÿ0-9]/g) || ['?']).slice(0, 3).join('').toUpperCase();
+const logoSrc = r => r.logo || (r.fav ? r.fav.replace(/^http:/i, 'https:') : '');
+function artHtml(r, cls = '') {
+  const src = logoSrc(r);
+  return `<span class="art ${cls}" style="--h:${hue(r.name)}">${esc(initials(rdShort(r.name)))}${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+}
+
+// ---------- datos ----------
+let RADIOS = [];
+let FAV = new Set(LS.get('fav', []));
+const URLS = LS.get('urls', {});            // enlaces renovados en el celular
+const SYNC = { net: false, at: 0, tvAt: 0 };
+// enlace renovado en el celular: solo vale mientras la PC siga mandando el mismo enlace de antes
+const urlFor = r => { const o = URLS[r.id]; return o && o.from === r.url ? o.url : r.url; };
+const prepR = r => ({ ...r, orig: r.url, url: urlFor(r), fq: rdFreq(r), short: rdShort(r.name) });
+// radios y canales guardados desde el buscador del celular (la PC no los ve)
+let MYR = LS.get('myR', []), MYT = LS.get('myT', []);
+async function loadData(cacheOnly) {
+  let d = null;
+  if (!cacheOnly) try { const r = await fetch('datos/radios.json', { cache: 'no-cache' }); if (r.ok) d = await r.json(); } catch { }
+  const ok = !!(d && Array.isArray(d.radios));
+  if (!cacheOnly) SYNC.net = ok;
+  if (ok) LS.set('data', d); else d = LS.get('data', { radios: [] });   // sin internet: la última copia
+  SYNC.at = d.at || 0;
+  const pc = d.radios.filter(r => r && r.id && r.url).map(prepR);
+  const have = new Set(pc.flatMap(r => [r.uuid, r.orig].filter(Boolean)));
+  SYNC.pcR = pc.length;
+  RADIOS = [...pc, ...MYR.filter(r => !have.has(r.uuid) && !have.has(r.url)).map(r => ({ ...prepR(r), mine: true }))];   // + las guardadas en el celular
+  $('#count').textContent = RADIOS.length ? `● ${RADIOS.length} radios` : '';
+}
+const ordered = () => [...RADIOS.filter(r => FAV.has(r.id)), ...RADIOS.filter(r => !FAV.has(r.id))];
+
+// ---------- lista ----------
+function tileHtml(r) {
+  const on = P.cur && P.cur.id === r.id;
+  return `<button class="tile${on ? ' on' : ''}" data-id="${esc(r.id)}">${r.mine ? '<span class="mine" title="Guardada en el celular">📱</span>' : ''}${artHtml(r)}<span class="nm">${esc(r.short)}</span><span class="fq">${esc(r.fq || ' ')}</span></button>`;
+}
+function renderList() {
+  const q = norm($('#q').value.trim());
+  const match = r => !q || norm(r.name + ' ' + r.fq + ' ' + (r.tags || '')).includes(q);
+  const favs = RADIOS.filter(r => FAV.has(r.id) && match(r)), rest = RADIOS.filter(r => !FAV.has(r.id) && match(r));
+  $('#favWrap').hidden = !favs.length;
+  $('#favTiles').innerHTML = favs.map(tileHtml).join('');
+  $('#tiles').innerHTML = rest.map(tileHtml).join('');
+  const none = !favs.length && !rest.length;
+  $('#empty').hidden = !none;
+  $('#empty').textContent = RADIOS.length ? 'Ninguna radio con ese nombre.' : !SYNC.ready ? 'Cargando…'
+    : 'Todavía no hay radios. En la PC toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.';
+  markEq();
+}
+function markEq() {
+  document.querySelectorAll('.tile').forEach(t => {
+    const on = P.cur && t.dataset.id === P.cur.id;
+    t.classList.toggle('on', !!on);
+    const a = t.querySelector('.art'), eq = a.querySelector('.eq');
+    if (on && P.state === 'live') { if (!eq) a.insertAdjacentHTML('beforeend', '<span class="eq"><i></i><i></i><i></i></span>'); }
+    else if (eq) eq.remove();
+  });
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  const r = RADIOS.find(x => x.id === t.dataset.id); if (!r) return;
+  if (P.cur && P.cur.id === r.id) { if (P.state === 'live' || P.state === 'wait') openSheet(); else play(r); }
+  else play(r);
+});
+$('#q').addEventListener('input', renderList);
+
+// ---------- reproductor ----------
+const au = $('#au');
+const P = { cur: null, state: 'idle', renewed: false, pausedAt: 0, waitT: 0, sleepEnd: 0, sleepMin: 0 };
+au.volume = LS.get('vol', 100) / 100;
+$('#vol').value = Math.round(au.volume * 100);
+
+function setState(s) { P.state = s; paint(); }
+function play(r, fresh) {
+  if (!r) return;
+  if (T.cur) tvStop();       // la radio cierra la TV
+  const same = P.cur && P.cur.id === r.id;
+  P.cur = r; LS.set('last', r.id);
+  if (!same) P.renewed = false;
+  setState('wait');
+  clearTimeout(P.waitT);
+  P.waitT = setTimeout(() => { if (P.state === 'wait') fail('No responde'); }, 15000);
+  attach(r);                 // radio en vivo: siempre desde "ahora"
+  meta();
+}
+const go = () => au.play().catch(err => { if (err && err.name === 'NotAllowedError') setState('pause'); });
+// radios HLS (.m3u8): si el celular no las abre solo, usa hls.js (se descarga solo la primera vez que hace falta)
+let hls = null, hlsLib = null;
+const isHls = r => r.hls || /\.m3u8(\?|$)/i.test(r.url);
+function loadHls() {
+  if (window.Hls) return Promise.resolve(window.Hls);
+  return hlsLib || (hlsLib = new Promise(ok => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+    s.onload = () => ok(window.Hls || null);
+    s.onerror = () => { hlsLib = null; ok(null); };
+    document.head.appendChild(s);
+  }));
+}
+function attach(r) {
+  if (hls) { hls.destroy(); hls = null; }
+  if (isHls(r) && (window.MediaSource || window.ManagedMediaSource)) {   // Chrome dice "maybe" a HLS pero falla: mejor hls.js
+    const id = r.id;
+    loadHls().then(H => {
+      if (!P.cur || P.cur.id !== id || P.state !== 'wait') return;
+      if (!H || !H.isSupported()) { au.src = r.url; go(); return; }      // sin hls.js: que lo intente el celular solo
+      hls = new H({ maxBufferLength: 20 });
+      hls.on(H.Events.ERROR, (e, d) => { if (d && d.fatal) fail('hls'); });
+      hls.loadSource(r.url); hls.attachMedia(au); go();
+    });
+    return;
+  }
+  au.src = r.url; go();
+}
+function toggle() {
+  if (!P.cur) return;
+  if (P.state === 'live' || P.state === 'wait') { au.pause(); P.pausedAt = Date.now(); clearTimeout(P.waitT); setState('pause'); }
+  else play(P.cur);
+}
+function step(d) {
+  const L = ordered(); if (!L.length) return;
+  const i = P.cur ? L.findIndex(r => r.id === P.cur.id) : -1;
+  play(L[(i + d + L.length) % L.length]);
+}
+async function fail(why) {
+  clearTimeout(P.waitT);
+  if (!P.cur || P.state === 'pause') return;
+  if (!P.renewed && P.cur.uuid) {          // primero intenta renovar el enlace solo
+    P.renewed = true;
+    if (await renew(P.cur, false)) return;
+  }
+  if (hls) { hls.destroy(); hls = null; }
+  au.removeAttribute('src'); au.load();
+  setState('err');
+  toast(`<b>${esc(P.cur.short)}</b> no responde ahora.<br><small>Prueba 🔄 Renovar o vuelve a intentar en un rato.</small>`, 'bad', 6000);
+}
+au.addEventListener('playing', () => { clearTimeout(P.waitT); setState('live'); });
+au.addEventListener('waiting', () => {
+  if (P.state !== 'live') return;
+  setState('wait');
+  clearTimeout(P.waitT);
+  P.waitT = setTimeout(() => { if (P.state === 'wait') play(P.cur); }, 12000);   // se cortó: reconecta
+});
+au.addEventListener('error', () => { if (P.cur && au.getAttribute('src')) fail('error'); });
+au.addEventListener('pause', () => { if (P.state === 'live' && !au.ended) { P.pausedAt = Date.now(); setState('pause'); } });   // pausa desde la notificación o los audífonos
+au.addEventListener('ended', () => { if (P.cur) play(P.cur); });
+
+// Renovar: pide el enlace actual de la radio a Radio Browser (para radios cuyos enlaces caducan)
+const RB = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://fi1.api.radio-browser.info'];
+async function renew(r, manual) {
+  if (!r.uuid) { if (manual) { toast('Esta radio se agregó a mano en la PC; no se puede renovar desde aquí.', 'bad'); play(r); } return false; }
+  if (manual) { setState('wait'); toast('🔄 Buscando el enlace nuevo…', '', 2500); }
+  for (const h of RB) {
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 7000);
+      const res = await fetch(`${h}/json/stations/byuuid/${encodeURIComponent(r.uuid)}`, { signal: ctl.signal });
+      clearTimeout(t);
+      if (!res.ok) continue;
+      const s = (await res.json())[0];
+      const url = s && (s.url_resolved || s.url);
+      if (!url) break;
+      if (/^https:/i.test(url)) { r.url = url; URLS[r.id] = { from: r.orig || r.url, url }; LS.set('urls', URLS); }
+      if (P.cur && P.cur.id === r.id) play(r);
+      if (manual) toast('✅ Enlace renovado.', '', 2500);
+      return true;
+    } catch { }
+  }
+  if (manual) { toast('No se pudo renovar (¿sin internet?).', 'bad'); if (P.cur && P.cur.id === r.id) setState('err'); }
+  return false;
+}
+
+// ---------- pantalla "Sonando" y barrita ----------
+function stHtml() {
+  return { live: '<span class="live">● EN VIVO</span>', wait: '<span class="wait">Conectando…</span>', pause: '<span class="pause">⏸ En pausa</span>',
+    err: '<span class="err">⚠ No responde</span>', idle: '' }[P.state] || '';
+}
+function paint() {
+  const r = P.cur, on = P.state === 'live' || P.state === 'wait';
+  $('#mini').hidden = !r;
+  if (r) {
+    $('#miniArt').outerHTML = artHtml(r, 'sm').replace('<span class="art sm"', '<span class="art sm" id="miniArt"');
+    $('#miniName').textContent = r.short + (r.fq ? ' · ' + r.fq : '');
+    $('#miniSt').textContent = { live: '● En vivo', wait: 'Conectando…', pause: 'En pausa · toca ▶', err: 'No responde', idle: 'Toca ▶ para escuchar' }[P.state] || '';
+    $('#miniPlay').textContent = on ? '⏸' : '▶';
+    $('#bPlay').textContent = on ? '⏸' : '▶';
+    $('#shArt').outerHTML = artHtml(r, 'big').replace('<span class="art big"', '<span class="art big" id="shArt"');
+    $('#shName').textContent = r.short;
+    $('#shSub').textContent = [r.fq, (r.tags || '').split(',').slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+    $('#shSt').innerHTML = stHtml();
+    const f = FAV.has(r.id);
+    $('#shFav').textContent = f ? '★' : '☆'; $('#shFav').classList.toggle('on', f);
+    $('#bSave').hidden = isSavedR(r); $('#bDel').hidden = !r.mine;
+  }
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : (r ? 'paused' : 'none');
+  markEq();
+}
+function openSheet() { if (P.cur) { $('#sheet').hidden = false; paint(); history.pushState({ sheet: 1 }, ''); } }
+function closeSheet() { if (!$('#sheet').hidden) { $('#sheet').hidden = true; } }
+window.addEventListener('popstate', closeSheet);       // botón "atrás" del celular cierra "Sonando"
+$('#shClose').onclick = () => { if (history.state && history.state.sheet) history.back(); else closeSheet(); };
+$('#mini').addEventListener('click', e => { if (!e.target.closest('#miniPlay')) openSheet(); });
+$('#miniPlay').onclick = toggle;
+$('#bPlay').onclick = toggle;
+$('#bPrev').onclick = () => step(-1);
+$('#bNext').onclick = () => step(1);
+$('#bRenew').onclick = () => P.cur && renew(P.cur, true);
+$('#shFav').onclick = () => {
+  if (!P.cur) return;
+  const id = P.cur.id;
+  if (FAV.has(id)) FAV.delete(id); else FAV.add(id);
+  LS.set('fav', [...FAV]);
+  toast(FAV.has(id) ? '★ Agregada a favoritas (salen primero).' : 'Quitada de favoritas.', '', 2200);
+  paint(); renderList();
+};
+$('#vol').addEventListener('input', e => { au.volume = e.target.value / 100; LS.set('vol', +e.target.value); });
+
+// apagar solo (para dormir)
+const SLEEP = [0, 15, 30, 60, 90];
+$('#bSleep').onclick = () => {
+  const i = (SLEEP.indexOf(P.sleepMin) + 1) % SLEEP.length;
+  P.sleepMin = SLEEP[i];
+  P.sleepEnd = P.sleepMin ? Date.now() + P.sleepMin * 60000 : 0;
+  sleepTick();
+  if (P.sleepMin) toast(`⏰ Se apagará en ${P.sleepMin} min.`, '', 2200);
+};
+function sleepTick() {
+  const b = $('#bSleep');
+  if (!P.sleepEnd) { b.textContent = '⏰ Apagar: no'; b.classList.remove('on'); return; }
+  const left = Math.ceil((P.sleepEnd - Date.now()) / 60000);
+  if (left <= 0) {
+    P.sleepEnd = 0; P.sleepMin = 0;
+    const v0 = au.volume; let k = 0;
+    const fade = setInterval(() => {                 // baja el volumen poco a poco y pausa
+      k++; au.volume = Math.max(0, v0 * (1 - k / 20));
+      if (k >= 20) { clearInterval(fade); if (P.state === 'live' || P.state === 'wait') toggle(); au.volume = v0; }
+    }, 150);
+    b.textContent = '⏰ Apagar: no'; b.classList.remove('on');
+    return;
+  }
+  b.textContent = `⏰ Apaga en ${left} min`; b.classList.add('on');
+}
+setInterval(sleepTick, 15000);
+
+// controles en la notificación / pantalla bloqueada
+function meta() {
+  if (!('mediaSession' in navigator) || !P.cur) return;
+  const r = P.cur, src = logoSrc(r);
+  const art = src ? [{ src: new URL(src, location.href).href, sizes: '256x256' }] : [{ src: new URL('img/dj-lewis.png', location.href).href, sizes: '256x256', type: 'image/png' }];
+  navigator.mediaSession.metadata = new MediaMetadata({ title: r.short, artist: (r.fq ? r.fq + ' · ' : '') + 'En vivo', album: 'DJ Lewis', artwork: art });
+}
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession, H = (a, f) => { try { ms.setActionHandler(a, f); } catch { } };
+  H('play', () => { if (T.cur) vid.play(); else if (P.state !== 'live') play(P.cur); });
+  H('pause', () => { if (T.cur) vid.pause(); else if (P.state === 'live' || P.state === 'wait') toggle(); });
+  H('stop', () => { if (T.cur) tvStop(); else if (P.state === 'live' || P.state === 'wait') toggle(); });
+  H('previoustrack', () => { if (!T.cur) step(-1); });
+  H('nexttrack', () => { if (!T.cur) step(1); });
+}
+
+// ---------- TV (M.2) ----------
+// Los canales con enlace "https" se ven aquí. Los "http" el celular los bloquea dentro de una app publicada: se abren en VLC.
+let CHANNELS = [];
+const TV_VLC = new Set(LS.get('tvVlc', []));   // canales https que fallaron aquí: se abren en VLC
+const inApp = c => /^https:/i.test(c.url) && !TV_VLC.has(c.id);
+async function loadTv(cacheOnly) {
+  let d = null;
+  if (!cacheOnly) try { const r = await fetch('datos/tv.json', { cache: 'no-cache' }); if (r.ok) d = await r.json(); } catch { }
+  if (d && Array.isArray(d.channels)) LS.set('tv', d); else { d = LS.get('tv', { channels: [] }); if (!cacheOnly) SYNC.net = false; }
+  SYNC.tvAt = d.at || 0;
+  const pc = d.channels.filter(c => c && c.id && c.url), have = new Set(pc.map(c => c.url));
+  SYNC.pcT = pc.length;
+  CHANNELS = [...pc, ...MYT.filter(c => !have.has(c.url)).map(c => ({ ...c, mine: true }))];
+}
+
+// ---------- Pasar tu lista (M.4): la PC la envía a internet con "📲 Enviar al celular" ----------
+const fmtAt = ms => ms ? new Date(ms).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+function renderSync() {
+  const at = Math.max(SYNC.at, SYNC.tvAt);
+  $('#syncCard').innerHTML = (SYNC.net ? '<span class="ok">✓ Al día</span>' : '<span class="warn">⚠ Sin internet: usando la lista guardada</span>') +
+    `<br><small>Lista de la PC del ${esc(fmtAt(at))}<br>${SYNC.pcR || 0} radios · ${SYNC.pcT || 0} canales</small>` +
+    (RADIOS.length - (SYNC.pcR || 0) + CHANNELS.length - (SYNC.pcT || 0) > 0
+      ? `<br><small>📱 Guardados solo en el celular: ${RADIOS.length - (SYNC.pcR || 0)} radios · ${CHANNELS.length - (SYNC.pcT || 0)} canales</small>` : '');
+}
+async function syncData(manual) {
+  const ids = l => new Set(l.map(x => x.id));
+  const r0 = ids(RADIOS), t0 = ids(CHANNELS), at0 = Math.max(SYNC.at, SYNC.tvAt);
+  if (manual) { $('#syncNow').disabled = true; $('#syncNow').textContent = '🔄 Buscando…'; }
+  await Promise.all([loadData(), loadTv()]);
+  if (manual) { $('#syncNow').disabled = false; $('#syncNow').textContent = '🔄 Buscar cambios ahora'; }
+  renderList(); renderTv(); renderSync();
+  const at = Math.max(SYNC.at, SYNC.tvAt);
+  if (!SYNC.net) { if (manual) toast('Sin internet. Se usa la lista guardada.', 'bad'); return; }
+  if (at0 && at > at0) {
+    const parts = [], n = l => l.length;
+    const rAdd = RADIOS.filter(x => !r0.has(x.id)), rDel = [...r0].filter(id => !RADIOS.some(x => x.id === id));
+    const tAdd = CHANNELS.filter(x => !t0.has(x.id)), tDel = [...t0].filter(id => !CHANNELS.some(x => x.id === id));
+    if (n(rAdd)) parts.push(`+${n(rAdd)} radio${n(rAdd) > 1 ? 's' : ''}`);
+    if (n(rDel)) parts.push(`−${n(rDel)} radio${n(rDel) > 1 ? 's' : ''}`);
+    if (n(tAdd)) parts.push(`+${n(tAdd)} canal${n(tAdd) > 1 ? 'es' : ''}`);
+    if (n(tDel)) parts.push(`−${n(tDel)} canal${n(tDel) > 1 ? 'es' : ''}`);
+    toast(`🔄 Tu lista se actualizó desde la PC${parts.length ? ': ' + parts.join(', ') : ''}.`, '', 4500);
+  } else if (manual) toast('✓ Ya tienes lo último de la PC.', '', 2500);
+}
+$('#syncNow').onclick = () => syncData(true);
+document.addEventListener('visibilitychange', () => {        // al volver a la app (estaba en segundo plano), revisa si hay cambios
+  if (document.visibilityState === 'visible' && Date.now() - (SYNC.last || 0) > 10 * 60000) { SYNC.last = Date.now(); syncData(false); }
+});
+const tvShort = n => String(n || '').replace(/\s*\((peru|perú)\)\s*/i, ' ').replace(/^America Television$/i, 'América TV').trim();
+function chHtml(c) {
+  const on = T.cur && T.cur.id === c.id;
+  const sub = [c.cat, c.q ? (c.q >= 1080 ? 'HD' : c.q >= 720 ? 'HD 720' : 'SD') : ''].filter(Boolean).join(' · ');
+  const art = `<span class="art" style="--h:${hue(c.name)}">${esc(initials(tvShort(c.name)))}${c.logo ? `<img src="${esc(c.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  return `<button class="ch${on ? ' on' : ''}" data-tv="${esc(c.id)}">${art}<span class="ct"><b>${c.mine ? '<span class="mine">📱</span> ' : ''}${esc(tvShort(c.name))}</b><small>${esc(sub)}</small></span>${inApp(c) ? '<span class="tag in">Aquí</span>' : '<span class="tag vlc">VLC</span>'}${c.mine ? `<span class="rm" role="button" aria-label="Quitar de mi lista" data-rmt="${esc(c.id)}">✕</span>` : ''}</button>`;
+}
+function renderTv() {
+  const L = [...CHANNELS.filter(inApp), ...CHANNELS.filter(c => !inApp(c))];   // los que se ven aquí, primero
+  $('#tvList').innerHTML = L.map(chHtml).join('');
+  $('#tvEmpty').hidden = !!CHANNELS.length || !SYNC.ready;
+}
+document.addEventListener('click', e => {
+  const rm = e.target.closest('[data-rmt]');
+  if (rm) { const c = CHANNELS.find(x => x.id === rm.dataset.rmt); if (c && confirm(`¿Quitar "${tvShort(c.name)}" de tu lista del celular?`)) saveTv(c, false); return; }
+  const b = e.target.closest('[data-tv]'); if (!b) return;
+  const c = CHANNELS.find(x => x.id === b.dataset.tv); if (!c) return;
+  if (inApp(c)) tvPlay(c); else askVlc(c);
+});
+
+const vid = $('#vid');
+const T = { cur: null, state: 'idle', waitT: 0 };
+let vhls = null;
+function tvSt(s) {
+  T.state = s;
+  $('#tvSt').innerHTML = { live: '<span class="live">● EN VIVO</span>', wait: '<span class="wait">Conectando…</span>', err: '<span class="err">⚠ No responde</span>' }[s] || '';
+  $('#tvVlc').hidden = s !== 'err';
+  $('#tvFull').hidden = s === 'err';
+}
+function tvPlay(c) {
+  if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio
+  T.cur = c;
+  $('#tvBox').hidden = false; $('#tvName').textContent = tvShort(c.name);
+  $('#tvSave').hidden = isSavedT(c);
+  tvSt('wait'); renderTv();
+  if (vhls) { vhls.destroy(); vhls = null; }
+  clearTimeout(T.waitT);
+  T.waitT = setTimeout(() => { if (T.state === 'wait') tvFail(); }, 20000);
+  const vgo = () => vid.play().catch(() => { });
+  if (window.MediaSource || window.ManagedMediaSource) {
+    loadHls().then(H => {
+      if (T.cur !== c) return;
+      if (!H || !H.isSupported()) { vid.src = c.url; vgo(); return; }
+      vhls = new H({ maxBufferLength: 20 });
+      vhls.on(H.Events.ERROR, (e, d) => { if (d && d.fatal) tvFail(); });
+      vhls.loadSource(c.url); vhls.attachMedia(vid); vgo();
+    });
+  } else { vid.src = c.url; vgo(); }
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: tvShort(c.name), artist: 'TV en vivo', album: 'DJ Lewis',
+    artwork: c.logo ? [{ src: c.logo, sizes: '512x512' }] : [] });
+  window.scrollTo(0, 0);
+}
+function tvFail() {
+  clearTimeout(T.waitT);
+  if (!T.cur) return;
+  if (vhls) { vhls.destroy(); vhls = null; }
+  vid.removeAttribute('src'); vid.load();
+  tvSt('err');
+  if (CHANNELS.some(c => c.id === T.cur.id)) { TV_VLC.add(T.cur.id); LS.set('tvVlc', [...TV_VLC]); renderTv(); }   // la próxima vez, directo a VLC
+  toast(`<b>${esc(tvShort(T.cur.name))}</b> no se pudo ver aquí.<br><small>Toca "Abrir en VLC". Desde ahora este canal se abrirá en VLC.</small>`, 'bad', 6000);
+}
+function tvStop() {
+  clearTimeout(T.waitT);
+  if (vhls) { vhls.destroy(); vhls = null; }
+  vid.pause(); vid.removeAttribute('src'); vid.load();
+  T.cur = null; tvSt('idle');
+  $('#tvBox').hidden = true; renderTv();
+  meta();
+}
+vid.addEventListener('playing', () => { clearTimeout(T.waitT); tvSt('live'); });
+vid.addEventListener('error', () => { if (T.cur && vid.getAttribute('src')) tvFail(); });
+$('#tvStop').onclick = tvStop;
+$('#tvVlc').onclick = () => T.cur && askVlc(T.cur);
+$('#tvFull').onclick = () => {
+  const el = vid;
+  const fs = el.requestFullscreen ? el.requestFullscreen() : el.webkitEnterFullscreen ? (el.webkitEnterFullscreen(), Promise.resolve()) : Promise.reject();
+  fs.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch { } }).catch(() => { });
+};
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) try { screen.orientation.unlock(); } catch { } });
+
+// abrir en VLC (Android): "intent://" con la app VLC; si no está instalada, Play Store
+const VLC_STORE = 'https://play.google.com/store/apps/details?id=org.videolan.vlc';
+function vlcLink(c) {
+  const m = c.url.match(/^(https?):\/\/(.+)$/i);
+  if (!m) return '';
+  return `intent://${m[2]}#Intent;scheme=${m[1].toLowerCase()};package=org.videolan.vlc;type=video/*;S.title=${encodeURIComponent(tvShort(c.name))};S.browser_fallback_url=${encodeURIComponent(VLC_STORE)};end`;
+}
+let vlcPending = null;
+function askVlc(c) {
+  if (!LS.get('vlcOk', false)) { vlcPending = c; $('#vlcDlg').hidden = false; return; }
+  openVlc(c);
+}
+function openVlc(c) {
+  if (!/Android/i.test(navigator.userAgent)) { toast('Abrir en VLC funciona en el celular Android.', 'bad'); return; }
+  if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio
+  if (T.cur) tvStop();
+  location.href = vlcLink(c);
+}
+$('#vlcNo').onclick = () => { $('#vlcDlg').hidden = true; vlcPending = null; };
+$('#vlcGo').onclick = () => { $('#vlcDlg').hidden = true; LS.set('vlcOk', true); if (vlcPending) openVlc(vlcPending); vlcPending = null; };
+
+// ---------- Buscador (M.5): radios de Radio Browser y canales de iptv-org; se guardan solo en el celular ----------
+const isSavedR = s => RADIOS.some(r => r.id === s.id || (s.uuid && r.uuid === s.uuid) || r.orig === (s.orig || s.url) || r.url === s.url);
+const isSavedT = s => CHANNELS.some(c => c.id === s.id || c.url === s.url);
+function saveRadio(s, on) {
+  if (on) {
+    if (isSavedR(s)) return;
+    MYR.push({ id: s.id, uuid: s.uuid, name: s.name, url: s.orig || s.url, fav: s.fav, cc: s.cc, tags: s.tags, kbps: s.kbps, hls: s.hls });
+    toast('☆ Guardada en tu lista del celular.', '', 2500);
+  } else {
+    MYR = MYR.filter(x => x.id !== s.id);
+    FAV.delete(s.id); LS.set('fav', [...FAV]);
+    toast('Quitada de tu lista del celular.', '', 2200);
+  }
+  LS.set('myR', MYR);
+  loadData(true).then(() => { renderList(); renderSync(); paint(); renderFind(); });
+}
+function saveTv(c, on) {
+  if (on) {
+    if (isSavedT(c)) return;
+    MYT.push({ id: c.id, name: c.name, url: c.url, logo: c.logo, q: c.q, cat: c.cat });
+    toast('☆ Canal guardado en tu lista del celular.', '', 2500);
+  } else {
+    MYT = MYT.filter(x => x.id !== c.id);
+    if (T.cur && T.cur.id === c.id) tvStop();
+    toast('Canal quitado de tu lista del celular.', '', 2200);
+  }
+  LS.set('myT', MYT);
+  loadTv(true).then(() => { renderTv(); renderSync(); renderFind(); if (T.cur) $('#tvSave').hidden = isSavedT(T.cur); });
+}
+$('#bSave').onclick = () => P.cur && saveRadio(P.cur, true);
+$('#bDel').onclick = () => { if (P.cur && confirm(`¿Quitar "${P.cur.short}" de tu lista del celular?`)) saveRadio(P.cur, false); };
+$('#tvSave').onclick = () => T.cur && saveTv(T.cur, true);
+
+const F = { kind: 'radio', scope: LS.get('fScope', 'PE'), cat: '', res: [], seq: 0, q: '' };
+const RD_GEN = ['Cumbia', 'Salsa', 'Rock', 'Baladas', 'Huayno', 'Romántica', 'Noticias', 'Reggaetón'];
+const TV_CATS = [['', 'Todos'], ['News', 'Noticias'], ['Music', 'Música'], ['Kids', 'Infantil'], ['Sports', 'Deportes'], ['Entertainment', 'Entretenimiento'], ['Religious', 'Religión'], ['General', 'General']];
+const TV_CAT_ES = { General: 'General', News: 'Noticias', Music: 'Música', Culture: 'Cultura', Family: 'Familia', Kids: 'Infantil', Animation: 'Infantil', Religious: 'Religión',
+  Entertainment: 'Entretenimiento', Sports: 'Deportes', Legislative: 'Congreso', Education: 'Educación', Documentary: 'Documentales', Movies: 'Películas', Series: 'Series',
+  Lifestyle: 'Estilo de vida', Cooking: 'Cocina', Comedy: 'Comedia', Outdoor: 'Aire libre', Undefined: 'Otros' };
+const TV_HIDE = /\b(disney|espn|dsports|directv|hbo|discovery|cartoon|cinecanal|a&e|axn|comedy central|fox|warner|tnt|universal|sony|star channel|star\+|nick|nickelodeon|national geographic|nat ?geo|history|paramount|amc|film ?& ?arts|tcm|studio universal|golden|telemundo|win sports|movistar|liga ?1|lifetime|mtv|vh1|cnn|tlc|animal planet|investigation discovery|food network|hgtv|bbc|cinemax|tooncast|boomerang|baby ?tv|dreamworks|sundance|tbs|trutv|e! |el gourmet|europa europa|sportv|tyc|gol tv|claro sports|isat|space|xxx|adult|playboy|venus|hustler)\b/i;
+
+function renderChips() {
+  const ch = $('#fChips');
+  if (F.kind === 'radio') ch.innerHTML = `<button type="button" data-sc="PE" class="${F.scope === 'PE' ? 'on' : ''}">🇵🇪 Perú</button><button type="button" data-sc="" class="${F.scope ? '' : 'on'}">🌎 Todo el mundo</button>`
+    + RD_GEN.map(g => `<button type="button" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+  else ch.innerHTML = TV_CATS.map(([k, t]) => `<button type="button" data-cat="${k}" class="${F.cat === k ? 'on' : ''}">${t}</button>`).join('');
+  $('#fq').placeholder = F.kind === 'radio' ? 'Nombre o género (cumbia, salsa…)' : 'Nombre del canal';
+}
+$('#fChips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.sc !== undefined) { F.scope = b.dataset.sc; LS.set('fScope', F.scope); renderChips(); find(); }
+  else if (b.dataset.g) { $('#fq').value = b.dataset.g; find(); }
+  else if (b.dataset.cat !== undefined) { F.cat = b.dataset.cat; renderChips(); find(); }
+});
+$('#fKind').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.k === F.kind) return;
+  F.kind = b.dataset.k;
+  $('#fKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  $('#fq').value = ''; renderChips(); find();
+});
+$('#fForm').addEventListener('submit', e => { e.preventDefault(); $('#fq').blur(); find(); });
+let fT = 0;
+$('#fq').addEventListener('input', () => { if (F.kind === 'tv') { clearTimeout(fT); fT = setTimeout(find, 250); } });   // la TV filtra al escribir
+
+async function rbGet(path) {
+  for (const h of RB) {
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch(h + path, { signal: ctl.signal }); clearTimeout(t);
+      if (r.ok) return await r.json();
+    } catch { }
+  }
+  throw new Error('rb');
+}
+async function findRadios(q) {
+  const base = 'hidebroken=true&order=clickcount&reverse=true&limit=60' + (F.scope ? '&countrycode=' + F.scope : '');
+  const enc = encodeURIComponent;
+  const reqs = [rbGet(`/json/stations/search?${base}${q ? '&name=' + enc(q) : ''}`)];
+  if (q) reqs.push(rbGet(`/json/stations/search?${base}&tag=${enc(norm(q))}`).catch(() => []));
+  const all = (await Promise.all(reqs)).flat(), seen = new Set(), out = [];
+  for (const s of all.sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0))) {
+    const url = s.url_resolved || s.url || '';
+    if (!s.stationuuid || seen.has(s.stationuuid) || !/^https:/i.test(url)) continue;   // las "http" no suenan en la app publicada
+    seen.add(s.stationuuid);
+    out.push({ id: 'm_' + s.stationuuid, uuid: s.stationuuid, name: (s.name || '').trim(), url, fav: s.favicon || '', cc: s.countrycode || '',
+      state: s.state || '', country: s.country || '', tags: s.tags || '', kbps: s.bitrate || 0, hls: !!s.hls || /\.m3u8(\?|$)/i.test(url) });
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+async function iptvList() {
+  const c = LS.get('iptv', null);
+  if (c && Date.now() - c.at < 12 * 3600e3 && c.list && c.list.length) return c.list;
+  const r = await fetch('https://iptv-org.github.io/iptv/countries/pe.m3u', { cache: 'no-cache' });
+  if (!r.ok) throw new Error('iptv');
+  const lines = (await r.text()).split(/\r?\n/), list = [], seen = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    const L = lines[i]; if (!L.startsWith('#EXTINF')) continue;
+    let url = ''; for (let k = i + 1; k < Math.min(i + 4, lines.length); k++) { const u = lines[k].trim(); if (u && !u.startsWith('#')) { url = u; break; } }
+    if (!/^https?:\/\//i.test(url) || seen.has(url)) continue;
+    const at = {}; L.replace(/([\w-]+)="([^"]*)"/g, (m, k, v) => { at[k] = v; });
+    const full = L.slice(L.search(/,(?=[^"]*$)/) + 1).trim();
+    const name = full.replace(/\s*\(\d{3,4}[pi]\)/g, '').replace(/\s*\[[^\]]*\]/g, '').trim();
+    const grp = (at['group-title'] || '').split(';')[0].trim();
+    if (!name || TV_HIDE.test(name) || /xxx/i.test(at['group-title'] || '')) continue;
+    const qm = full.match(/\((\d{3,4})[pi]\)/);
+    seen.add(url);
+    let h = 0; for (const ch of url) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    list.push({ id: 'mt_' + h.toString(36), name, url, logo: /^https:/i.test(at['tvg-logo'] || '') ? at['tvg-logo'] : '', q: qm ? +qm[1] : 0,
+      grp: at['group-title'] || '', cat: TV_CAT_ES[grp] || grp || 'Otros', off: /not 24\/7/i.test(full) });
+  }
+  LS.set('iptv', { at: Date.now(), list });
+  return list;
+}
+async function find() {
+  const q = $('#fq').value.trim(), seq = ++F.seq;
+  F.q = q;
+  $('#fInfo').textContent = 'Buscando…'; $('#fList').innerHTML = '';
+  try {
+    let res;
+    if (F.kind === 'radio') res = await findRadios(q);
+    else {
+      const nq = norm(q);
+      res = (await iptvList()).filter(c => (!nq || norm(c.name).includes(nq)) && (!F.cat || c.grp.split(';').includes(F.cat)));
+      res.sort((a, b) => (/^https:/i.test(b.url) - /^https:/i.test(a.url)) || a.name.localeCompare(b.name));   // los que se ven aquí, primero
+      res = res.slice(0, 80);
+    }
+    if (seq !== F.seq) return;
+    F.res = res;
+  } catch {
+    if (seq !== F.seq) return;
+    F.res = [];
+    $('#fInfo').textContent = '⚠ No se pudo buscar. ¿Hay internet?';
+    return;
+  }
+  renderFind();
+}
+function renderFind() {
+  if (!F.res) return;
+  const n = F.res.length, radio = F.kind === 'radio';
+  $('#fInfo').textContent = !n ? (radio ? 'No se encontraron radios. Prueba otra palabra o "🌎 Todo el mundo".' : 'No se encontraron canales.')
+    : radio ? (F.q ? `${n} radio${n > 1 ? 's' : ''} encontrada${n > 1 ? 's' : ''}` : `Las radios más escuchadas${F.scope === 'PE' ? ' de Perú' : ''}`)
+    : `${n} canal${n > 1 ? 'es' : ''} de Perú`;
+  $('#fList').innerHTML = F.res.map((r, i) => {
+    if (radio) {
+      const playing = P.cur && (P.cur.uuid === r.uuid) && (P.state === 'live' || P.state === 'wait'), sv = isSavedR(r);
+      const sub = [r.state || r.country, r.kbps ? r.kbps + ' kbps' : '', rdFreq(r)].filter(Boolean).join(' · ');
+      return `<div class="res">${artHtml({ ...r, short: rdShort(r.name) })}<span class="ct"><b>${esc(r.name)}</b><small>${esc(sub)}</small></span>
+        <button class="rb${playing ? ' pl' : ''}" data-fi="${i}" data-fa="play" aria-label="Escuchar">${playing ? '⏸' : '▶'}</button>
+        <button class="rb${sv ? ' sv' : ''}" data-fi="${i}" data-fa="save" aria-label="${sv ? 'Guardada' : 'Guardar'}">${sv ? '✓' : '☆'}</button></div>`;
+    }
+    const sv = isSavedT(r), app = /^https:/i.test(r.url);
+    const sub = [r.cat, r.q ? (r.q >= 720 ? 'HD' : 'SD') : '', r.off ? 'no siempre al aire' : ''].filter(Boolean).join(' · ');
+    const art = `<span class="art" style="--h:${hue(r.name)}">${esc(initials(r.name))}${r.logo ? `<img src="${esc(r.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+    return `<div class="res tv">${art}<span class="ct"><b>${esc(r.name)}</b><small>${esc(sub)}</small></span>${app ? '<span class="tag in">Aquí</span>' : '<span class="tag vlc">VLC</span>'}
+      <button class="rb" data-fi="${i}" data-fa="play" aria-label="Ver">▶</button>
+      <button class="rb${sv ? ' sv' : ''}" data-fi="${i}" data-fa="save" aria-label="${sv ? 'Guardado' : 'Guardar'}">${sv ? '✓' : '☆'}</button></div>`;
+  }).join('');
+}
+$('#fList').addEventListener('click', e => {
+  const b = e.target.closest('[data-fa]'); if (!b) return;
+  const r = F.res[+b.dataset.fi]; if (!r) return;
+  if (F.kind === 'radio') {
+    const mineOrPc = RADIOS.find(x => x.id === r.id || (r.uuid && x.uuid === r.uuid));
+    if (b.dataset.fa === 'play') {
+      if (P.cur && P.cur.uuid === r.uuid && (P.state === 'live' || P.state === 'wait')) toggle();
+      else play(mineOrPc || prepR(r));
+      renderFind();
+    } else {
+      if (!isSavedR(r)) saveRadio(r, true);
+      else if (mineOrPc && mineOrPc.mine) { if (confirm(`¿Quitar "${r.name}" de tu lista del celular?`)) saveRadio(mineOrPc, false); }
+      else toast('Esta radio ya está en tu lista de la PC.', '', 2500);
+    }
+  } else {
+    const have = CHANNELS.find(x => x.url === r.url);
+    if (b.dataset.fa === 'play') {
+      const c = have || r;
+      if (inApp(c)) { document.querySelector('.tabs [data-p=pgTv]').click(); tvPlay(c); } else askVlc(c);
+    } else {
+      if (!have) saveTv(r, true);
+      else if (have.mine) { if (confirm(`¿Quitar "${r.name}" de tu lista del celular?`)) saveTv(have, false); }
+      else toast('Este canal ya está en tu lista de la PC.', '', 2500);
+    }
+  }
+});
+au.addEventListener('playing', () => { if (F.kind === 'radio' && F.res.length) renderFind(); });
+au.addEventListener('pause', () => { if (F.kind === 'radio' && F.res.length) renderFind(); });
+
+// ---------- pestañas ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
+  if (b.dataset.p === 'pgSearch' && !F.started) { F.started = true; renderChips(); find(); }
+  $('#count').textContent = b.dataset.p === 'pgTv' ? (CHANNELS.length ? `● ${CHANNELS.length} canales` : '') : (RADIOS.length ? `● ${RADIOS.length} radios` : '');
+  window.scrollTo(0, 0);
+});
+
+// ---------- avisos ----------
+let toastT = 0;
+function toast(html, cls = '', ms = 3500) {
+  const t = $('#toast'); t.innerHTML = html; t.className = 'toast ' + cls; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms);
+}
+
+// ---------- inicio ----------
+(async () => {
+  await Promise.all([loadData(true), loadTv(true)]);    // primero lo guardado en el celular (abre al toque)…
+  renderTv(); renderSync();
+  const last = RADIOS.find(r => r.id === LS.get('last', ''));
+  if (last) { P.cur = last; P.state = 'idle'; meta(); }
+  renderList(); paint();
+  const tab = new URLSearchParams(location.search).get('tab');          // accesos directos del ícono (mantener presionado)
+  if (tab === 'tv') document.querySelector('.tabs [data-p=pgTv]').click();
+  SYNC.last = Date.now();
+  await syncData(false);                                // …y luego lo último que mandó la PC
+  SYNC.ready = true; renderList(); renderTv();
+})();
+// ---------- instalar en el celular (M.3) ----------
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const snoozed = () => LS.get('instNo', 0) > Date.now();
+let instEvt = null;
+function showInst(manual) {
+  if (installed() || snoozed()) return;
+  $('#instTxt').textContent = manual
+    ? 'En Chrome toca el menú ⋮ (arriba a la derecha) y elige "Instalar app" o "Agregar a la pantalla principal".'
+    : 'Con su ícono, abre al toque y sin la barra del navegador.';
+  $('#instGo').hidden = manual;
+  $('#inst').hidden = false;
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; showInst(false); });
+window.addEventListener('appinstalled', () => { $('#inst').hidden = true; instEvt = null; toast('✅ Listo. DJ Lewis ya está en tu pantalla de inicio.', '', 4000); });
+setTimeout(() => { if (!instEvt && /Android/i.test(navigator.userAgent)) showInst(true); }, 5000);   // si Chrome no ofrece el botón, explica cómo hacerlo
+$('#instGo').onclick = async () => {
+  if (!instEvt) { showInst(true); return; }
+  instEvt.prompt();
+  const r = await instEvt.userChoice.catch(() => null);
+  instEvt = null;
+  if (r && r.outcome === 'accepted') $('#inst').hidden = true; else showInst(true);
+};
+$('#instNo').onclick = () => { LS.set('instNo', Date.now() + 14 * 864e5); $('#inst').hidden = true; };
+
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
