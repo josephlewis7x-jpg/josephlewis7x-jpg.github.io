@@ -750,6 +750,41 @@ function toast(html, cls = '', ms = 3500) {
   clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms);
 }
 
+// ---------- portada de bienvenida (como la de la PC): sale cada vez que se abre la app ----------
+const WL = { on: false };
+function wlPlace() {        // el woofer "late": un círculo recortado de la misma foto, justo encima del parlante
+  const w = $('#wl'), el = $('#wlWoofer'), IW = 1376, IH = 768, CX = 558, CY = 397, R = 104;
+  const W = w.clientWidth, H = w.clientHeight, s = Math.max(W / IW, H / IH);
+  const ox = (W - IW * s) * 0.4, oy = (H - IH * s) * 0.5, r = R * s;
+  Object.assign(el.style, { left: (ox + CX * s - r) + 'px', top: (oy + CY * s - r) + 'px', width: 2 * r + 'px', height: 2 * r + 'px',
+    backgroundSize: `${IW * s}px ${IH * s}px`, backgroundPosition: `${-(CX - R) * s}px ${-(CY - R) * s}px` });
+}
+function wlStats() {
+  if (!WL.on) return;
+  const n = (k, a) => k ? `<span><b>${k}</b> ${a}</span>` : '';
+  $('#wlStats').innerHTML = n(SYNC.pcR || 0, 'radios') + n(SYNC.pcT || 0, 'canales') + n(YTD.videos.length, 'videos');
+  const last = RADIOS.find(r => r.id === LS.get('last', ''));
+  $('#wlLast').hidden = !last;
+  if (last) { $('#wlArt').outerHTML = artHtml(last, 'sm'); $('#wlLast .art').id = 'wlArt'; $('#wlLastName').textContent = last.short + (last.fq ? ' · ' + last.fq : ''); }
+}
+function wlShow() {
+  WL.on = true;
+  const h = new Date().getHours();
+  $('#wlHi').textContent = (h < 12 ? '¡Buenos días!' : h < 19 ? '¡Buenas tardes!' : '¡Buenas noches!') + ' ¿Qué ponemos hoy?';
+  $('#wl').hidden = false; wlPlace(); wlStats();
+  addEventListener('resize', wlPlace);
+}
+function wlClose(tab) {
+  if (!WL.on) return;
+  WL.on = false;
+  if (tab) document.querySelector(`.tabs [data-p=${tab}]`).click();
+  $('#wl').classList.add('out');
+  removeEventListener('resize', wlPlace);
+  setTimeout(() => { $('#wl').hidden = true; }, 400);
+}
+$('#wl').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) wlClose(b.dataset.go); });
+$('#wlLast').onclick = () => { const r = RADIOS.find(x => x.id === LS.get('last', '')); wlClose('pgRadio'); if (r) play(r); };
+
 // ---------- inicio ----------
 (async () => {
   await Promise.all([loadData(true), loadTv(true), loadYt(true)]);    // primero lo guardado en el celular (abre al toque)…
@@ -760,9 +795,10 @@ function toast(html, cls = '', ms = 3500) {
   const tab = new URLSearchParams(location.search).get('tab');          // accesos directos del ícono (mantener presionado)
   if (tab === 'tv') document.querySelector('.tabs [data-p=pgTv]').click();
   if (tab === 'yt') document.querySelector('.tabs [data-p=pgYt]').click();
+  if (!tab) wlShow();                                   // con acceso directo, entra sin portada
   SYNC.last = Date.now();
   await syncData(false);                                // …y luego lo último que mandó la PC
-  SYNC.ready = true; renderList(); renderTv(); renderYt();
+  SYNC.ready = true; renderList(); renderTv(); renderYt(); wlStats();
 })();
 // ---------- instalar en el celular (M.3) ----------
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

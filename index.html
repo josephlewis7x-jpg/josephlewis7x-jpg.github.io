@@ -126,6 +126,23 @@
     <div class="dlgb"><button class="pill" id="vlcNo">Cancelar</button><button class="pill go" id="vlcGo">Abrir en VLC</button></div>
   </div>
 </div>
+<div class="wl" id="wl" role="dialog" aria-label="Bienvenida a DJ Lewis" hidden>
+  <i class="wl-woofer" id="wlWoofer"></i>
+  <div class="wl-in">
+    <span class="wl-ava"><img src="img/dj-lewis.png" alt="DJ Lewis"></span>
+    <div class="wl-brand"><b>DJ</b> Lewis</div>
+    <div class="wl-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="wl-hi" id="wlHi"></p>
+    <div class="wl-stats" id="wlStats"></div>
+    <button class="wl-main" id="wlLast" hidden><span class="art sm" id="wlArt"></span><span><b>Seguir escuchando</b><small id="wlLastName"></small></span></button>
+    <div class="wl-go">
+      <button data-go="pgRadio"><span>📻</span>Radios<small>en vivo</small></button>
+      <button data-go="pgTv"><span>📺</span>TV<small>en vivo</small></button>
+      <button data-go="pgYt"><span>▶️</span>YouTube<small>tus videos</small></button>
+    </div>
+    <div class="wl-tip">Elige una opción para entrar</div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 <audio id="au" preload="none"></audio>
 <script src="app.js"></script>
