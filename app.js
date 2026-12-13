@@ -971,7 +971,7 @@ function renderMu() {
     const on = M.cur === s, fi = M.fila.indexOf(s.key);
     const right = fl
       ? `${i ? `<span class="fa sm" role="button" aria-label="Subir" data-fup="${esc(s.key)}">▲</span>` : ''}<span class="fa sm" role="button" aria-label="Quitar de la Fila" data-fx="${esc(s.key)}">✕</span>`
-      : `<span class="fa${fi >= 0 ? ' in' : ''}" role="button" aria-label="${fi >= 0 ? 'Quitar de la Fila' : 'Agregar a la Fila'}" data-mf="${esc(s.key)}">${fi >= 0 ? fi + 1 + 'º' : '＋'}</span>`;
+      : `<span class="fa${fi >= 0 ? ' in' : ''}" role="button" aria-label="${fi >= 0 ? 'Ya está en la Fila' : 'Agregar a la Fila'}" data-mf="${esc(s.key)}">${fi >= 0 ? fi + 1 + 'º' : '＋'}</span>`;
     return `<button class="ch mu${on ? ' on' : ''}" data-mk="${esc(s.key)}">${fl ? `<span class="num">${i + 1}</span>` : ''}<span class="art" style="--h:${hue(s.artist || s.title)}">${on ? '' : '🎵'}${on && playing ? '<span class="eq"><i></i><i></i><i></i></span>' : on ? '⏸' : ''}</span>
       <span class="ct"><b>${esc(s.title)}</b><small>${esc([s.artist, muSt(s, 0) ? `${muSt(s, 0)} ${muSt(s, 0) > 1 ? 'veces' : 'vez'}` : ''].filter(Boolean).join(' · ') || s.folder || ' ')}</small></span>${right}</button>`;
   }).join('') + (all.length > L.length ? `<button class="pill wide mumore" id="muMore">Ver más (${all.length - L.length} canciones)</button>` : '')
@@ -982,7 +982,7 @@ function renderMu() {
 // ---- Fila (como en la PC): las canciones con ＋ suenan primero, en ese orden; después sigue la lista normal
 function muFila(s) {
   const i = M.fila.indexOf(s.key);
-  if (i >= 0) { M.fila.splice(i, 1); toast(`Quitada de la Fila: <b>${esc(s.title)}</b>.`, '', 2200); renderMu(); return; }
+  if (i >= 0) { toast(`<b>${esc(s.title)}</b> ya está en la Fila (${i + 1}º).<br><small>Para quitarla, ve a 📋 Fila y toca ✕.</small>`, '', 3000); return; }
   if (!M.cur || !M.active) { M.queue = muShown(); muPlay(s); toast(`▶ Sonando: <b>${esc(s.title)}</b>. Lo que agregues con ＋ sigue después.`, '', 3000); return; }
   M.fila.push(s.key);
   toast(`📋 <b>${esc(s.title)}</b> agregada a la Fila (${M.fila.length}º).`, '', 2200);
@@ -1017,7 +1017,7 @@ $('#muList').addEventListener('click', e => {
   const b = e.target.closest('[data-mk]'); if (!b) return;
   const s = M.songs.find(x => x.key === b.dataset.mk); if (!s) return;
   if (M.cur === s && M.active) { muToggle(); return; }
-  if (M.tab === 'fila') { M.fila = M.fila.filter(x => x !== s.key); muPlay(s); return; }     // desde la Fila: suena ya y sale de la Fila
+  if (M.tab === 'fila') { muPlay(s); return; }     // desde la Fila: suena ya, pero sigue en la Fila hasta que termine
   M.queue = muShown(); M.hist = []; muPlay(s);
 });
 
@@ -1053,7 +1053,10 @@ function muStep(d) {
   const Q = (M.queue.length ? M.queue : M.songs).filter(s => M.songs.includes(s)); if (!Q.length) return;
   if (d < 0 && mu.currentTime > 4) { mu.currentTime = 0; return; }         // "anterior" a los 4 s: vuelve al inicio
   if (d > 0) {                                                               // primero la Fila
-    while (M.fila.length) { const s = M.songs.find(x => x.key === M.fila[0]); M.fila.shift(); if (s && s !== M.cur) { muPlay(s); return; } }
+    // la que sonaba sale de la Fila solo ahora (terminó o la pasaste con ⏭); si la escuchaste un ratito y elegiste otra, se queda
+    if (M.cur) M.fila = M.fila.filter(k => k !== M.cur.key);
+    const s = M.fila.map(k => M.songs.find(x => x.key === k)).find(Boolean);
+    if (s) { muPlay(s); return; }
   }
   let next;
   if (M.rnd && Q.length > 1) {
