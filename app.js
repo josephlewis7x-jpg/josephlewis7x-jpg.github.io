@@ -1022,6 +1022,7 @@ $('#muList').addEventListener('click', e => {
 
 // las otras fuentes (radio, TV, YouTube) llaman a esto para que no suenen dos cosas a la vez
 function muOff() {
+  try { bootSndOff(); } catch { }      // (YouTube también pasa por aquí) calla el sonido de bienvenida
   if (!M.active) return;
   M.active = false; mu.pause(); document.body.classList.remove('mu-on'); muPaint();
 }
@@ -1203,12 +1204,19 @@ $('#wlLast').onclick = () => { const r = RADIOS.find(x => x.id === LS.get('last'
 
 // ---------- pantalla "Cargando…" (se ve apenas abre la app, hasta que está lista) ----------
 const BOOT_AT = performance.now();
-// sonido: los primeros 5 s de la bienvenida de la PC (si el navegador no deja sonar solo, suena al primer toque mientras se ve la carga)
+// sonido: los primeros 5 s de la bienvenida de la PC.
+// Brave en el celular no deja que suene solo: entonces suena con tu primer toque (en la carga o en la portada de bienvenida).
 const BOOT_SND = new Audio('sfx/bienvenida.mp3'); BOOT_SND.volume = 0.8;
 BOOT_SND.play().catch(() => {
-  const go = () => { if ($('#boot') && !$('#boot').classList.contains('out')) BOOT_SND.play().catch(() => { }); };
-  document.addEventListener('pointerdown', go, { once: true });
+  const go = () => {
+    document.removeEventListener('pointerdown', go, true);
+    const enCarga = $('#boot') && !$('#boot').classList.contains('out');
+    if (enCarga || WL.on) BOOT_SND.play().catch(() => { });
+  };
+  document.addEventListener('pointerdown', go, true);
 });
+const bootSndOff = () => { if (!BOOT_SND.paused) BOOT_SND.pause(); };
+document.addEventListener('play', e => { if (e.target !== BOOT_SND) bootSndOff(); }, true);   // si empieza una radio, canal o canción, se calla
 function bootDone() {
   const b = $('#boot'); if (!b || b.classList.contains('out')) return;
   setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); }, Math.max(0, 5000 - (performance.now() - BOOT_AT)));   // se ve al menos un momento
