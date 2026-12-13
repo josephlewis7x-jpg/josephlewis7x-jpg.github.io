@@ -763,6 +763,18 @@ $('#fKind').addEventListener('click', e => {
   $('#fKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   $('#fq').value = ''; renderChips(); find();
 });
+// ➕ Agregar radio / canal: lleva directo a 🔍 Buscar con lo que corresponde ya elegido
+function goFind(kind) {
+  if (F.kind !== kind) {
+    F.kind = kind; $('#fq').value = '';
+    $('#fKind').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.k === kind));
+    if (F.started) { renderChips(); find(); }
+  }
+  document.querySelector('.tabs [data-p=pgSearch]').click();
+  toast(kind === 'radio' ? 'Busca la radio y toca ☆ para guardarla.' : 'Busca el canal y toca ☆ para guardarlo.', '', 3000);
+}
+$('#rAdd').onclick = () => goFind('radio');
+$('#tAdd').onclick = () => goFind('tv');
 $('#fForm').addEventListener('submit', e => { e.preventDefault(); $('#fq').blur(); find(); });
 let fT = 0;
 $('#fq').addEventListener('input', () => { if (F.kind === 'tv') { clearTimeout(fT); fT = setTimeout(find, 250); } });   // la TV filtra al escribir

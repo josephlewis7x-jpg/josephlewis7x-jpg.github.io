@@ -132,7 +132,7 @@ body.no-mini .mini { display: none; }
 .how a { color: var(--pink2); word-break: break-all; }
 .pcrow { display: flex; gap: 8px; margin-top: 8px; } .pcrow .pill { flex: 1; }
 .pcst { font-size: 12px; } .pcst.ok { color: var(--ok); } .pcst.wait { color: var(--warn); }
-#ytAdd { margin-bottom: 10px; }
+#ytAdd, #rAdd, #tAdd { margin-bottom: 10px; }
 .pill.go { background: var(--pink); color: var(--onpink); }
 .inst { background: #2a1d08; border: 1px solid var(--pink); border-radius: 14px; padding: 11px; margin-bottom: 12px; }
 .inst .r { display: flex; align-items: center; gap: 11px; }

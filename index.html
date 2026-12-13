@@ -27,6 +27,7 @@
       <div class="r"><img src="img/icon-192.png" alt=""><div><b>Instala DJ Lewis en tu celular</b><small id="instTxt">Con su ícono, abre al toque y sin la barra del navegador.</small></div></div>
       <div class="btns"><button class="pill" id="instNo">Ahora no</button><button class="pill go" id="instGo">Instalar</button></div>
     </div>
+    <button class="pill go wide" id="rAdd">➕ Agregar radio</button>
     <label class="sbox"><span aria-hidden="true">🔍</span><input type="search" id="q" placeholder="Buscar en mis radios…" autocomplete="off" enterkeyhint="search"></label>
     <div id="favWrap" hidden>
       <div class="lbl">★ Favoritas</div>
@@ -48,6 +49,7 @@
         <button class="pill" id="tvStop" aria-label="Cerrar video">✕</button>
       </div>
     </div>
+    <button class="pill go wide" id="tAdd">➕ Agregar canal</button>
     <div class="list" id="tvList"></div>
     <div class="empty" id="tvEmpty" hidden>Todavía no hay canales. En la PC toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
     <p class="note"><span class="tag in">Aquí</span> se ve dentro de DJ Lewis. <span class="tag vlc">VLC</span> se abre en la app VLC del celular (gratis).</p>
@@ -183,11 +185,11 @@
     <b>🔑 Cómo crear la clave (una sola vez)</b>
     <ol class="how">
       <li>Es más fácil en la <b>PC</b>. Entra a GitHub con tu cuenta y abre: <a id="howLink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
-      <li><b>Token name:</b> escribe <i>DJ Lewis celular</i>.</li>
-      <li><b>Expiration:</b> elige la fecha más lejana que te deje.</li>
-      <li><b>Repository access:</b> marca <i>Only select repositories</i> y elige <b id="howRepo"></b>.</li>
-      <li><b>Permissions → Repository permissions → Contents:</b> elige <i>Read and write</i>.</li>
-      <li>Toca <b>Generate token</b> y cópiala (empieza con <i>github_pat_</i>).</li>
+      <li><b>Nombre</b> (Token name): escribe <i>DJ Lewis celular</i>.</li>
+      <li><b>Caducidad:</b> elige la fecha más lejana que te deje.</li>
+      <li><b>Acceso al repositorio:</b> marca <i>Solo repositorios seleccionados</i> y en la lista que aparece elige <b id="howRepo"></b>.</li>
+      <li><b>Permissions:</b> en la parte <i>Repositories</i> toca <b>+ Add permissions</b>, elige <b>Contents</b> y cámbialo a <i>Read and write</i> (lectura y escritura).</li>
+      <li>Abajo toca <b>Generate token</b> (Generar) y cópiala (empieza con <i>github_pat_</i>).</li>
       <li>Mándatela al celular (por ejemplo por WhatsApp a ti mismo), cópiala y pégala aquí. Después borra ese mensaje.</li>
     </ol>
     <div class="dlgb"><button class="pill go" id="howOk">Entendido</button></div>
