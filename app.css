@@ -146,6 +146,10 @@ body.no-mini .mini { display: none; }
 .wl-go button { background: #141a3dcc; border: 1px solid #ff9f1c55; border-radius: 16px; padding: 12px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 15px; }
 .wl-go button .ico { margin-bottom: 4px; } .wl-go small { color: var(--muted); font-size: 12px; }
 .wl-tip { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); color: #b8bedc; font-size: 12px; }
+.seg.with button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; }
+.seg.with small { font-size: 11px; opacity: .85; }
+.yt .dt { flex: none; font-size: 18px; color: var(--pink); }
+.toast .pill { margin: 8px 4px 0; }
 .go2 { background: var(--pink); color: var(--onpink); border-radius: 9px; padding: 7px 12px; font-size: 14px; }
 .seg { display: flex; gap: 8px; margin-bottom: 10px; }
 .seg button { flex: 1; padding: 9px; border-radius: 11px; background: var(--card); color: var(--muted); font-size: 14px; }

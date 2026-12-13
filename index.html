@@ -59,10 +59,15 @@
         <button class="pill" id="ytStop" aria-label="Cerrar video">✕</button>
       </div>
     </div>
+    <div class="lbl">Abrir los videos con:</div>
+    <div class="seg with" id="ytWith">
+      <button type="button" data-w="daily">🎧 DailyTube<small>sin anuncios · pantalla apagada</small></button>
+      <button type="button" data-w="app">▶️ DJ Lewis<small>sigue tu lista en orden</small></button>
+    </div>
     <div class="chips" id="ytChips"></div>
     <div class="list" id="ytList"></div>
     <div class="empty" id="ytEmpty" hidden>Todavía no hay videos. En la PC guarda videos en ▶ YouTube y luego toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
-    <p class="note">Al terminar un video sigue el siguiente. Con la pantalla apagada el video se detiene (regla de YouTube).</p>
+    <p class="note" id="ytNote"></p>
   </section>
   <section class="page" id="pgSearch">
     <form class="sbox" id="fForm" autocomplete="off"><span aria-hidden="true">🔍</span><input type="search" id="fq" placeholder="Nombre o género (cumbia, salsa…)" enterkeyhint="search"><button type="submit" class="go2" aria-label="Buscar">Buscar</button></form>
