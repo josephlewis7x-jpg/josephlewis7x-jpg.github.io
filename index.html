@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070b24">
+<meta name="theme-color" content="#060a22">
 <title>DJ Lewis Móvil</title>
 <link rel="icon" href="img/icon-192.png">
 <link rel="manifest" href="manifest.json">
@@ -15,6 +15,12 @@
 <link rel="dns-prefetch" href="https://googlevideo.com">
 </head>
 <body>
+<div class="boot" id="boot" aria-label="Cargando DJ Lewis">
+  <span class="dja xl"><span class="dja-ring"></span><span class="dja-bg"></span><img src="img/dj-lewis.png" alt=""></span>
+  <span class="bt big"><span class="bt-dj">DJ</span><span class="bt-name">Lewis<i class="bt-wave"></i></span></span>
+  <div class="boot-bar"><i></i></div>
+  <small>Cargando…</small>
+</div>
 <header class="top">
   <span class="dja"><span class="dja-ring"></span><span class="dja-bg"></span><img src="img/dj-lewis.png" alt=""></span>
   <span class="bt"><span class="bt-dj">DJ</span><span class="bt-name">Lewis<i class="bt-wave"></i></span></span>
@@ -27,7 +33,7 @@
       <div class="r"><img src="img/icon-192.png" alt=""><div><b>Instala DJ Lewis en tu celular</b><small id="instTxt">Con su ícono, abre al toque y sin la barra del navegador.</small></div></div>
       <div class="btns"><button class="pill" id="instNo">Ahora no</button><button class="pill go" id="instGo">Instalar</button></div>
     </div>
-    <button class="pill go wide" id="rAdd">➕ Agregar radio</button>
+    <div class="phd"><b>Mis radios</b><button class="act" id="rAdd" aria-label="Agregar radio"><i>➕</i>Agregar</button></div>
     <label class="sbox"><span aria-hidden="true">🔍</span><input type="search" id="q" placeholder="Buscar en mis radios…" autocomplete="off" enterkeyhint="search"></label>
     <div id="favWrap" hidden>
       <div class="lbl">★ Favoritas</div>
@@ -49,7 +55,7 @@
         <button class="pill" id="tvStop" aria-label="Cerrar video">✕</button>
       </div>
     </div>
-    <button class="pill go wide" id="tAdd">➕ Agregar canal</button>
+    <div class="phd"><b>Mis canales</b><button class="act" id="tAdd" aria-label="Agregar canal"><i>➕</i>Agregar</button></div>
     <div class="list" id="tvList"></div>
     <div class="empty" id="tvEmpty" hidden>Todavía no hay canales. En la PC toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
     <p class="note"><span class="tag in">Aquí</span> se ve dentro de DJ Lewis. <span class="tag vlc">VLC</span> se abre en la app VLC del celular (gratis).</p>
@@ -65,13 +71,14 @@
         <button class="pill" id="ytStop" aria-label="Cerrar video">✕</button>
       </div>
     </div>
-    <button class="pill go wide" id="ytAdd">➕ Agregar video</button>
+    <div class="phd"><b>Mis videos</b><button class="act" id="ytAdd" aria-label="Agregar video"><i>➕</i>Agregar</button></div>
     <div class="chips" id="ytChips"></div>
     <div class="list" id="ytList"></div>
     <div class="empty" id="ytEmpty" hidden>Todavía no hay videos. En la PC guarda videos en ▶ YouTube y luego toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
     <p class="note">Al terminar un video sigue el siguiente. Con la pantalla apagada el video se detiene (regla de YouTube).</p>
   </section>
   <section class="page" id="pgMu">
+    <div class="phd"><b>Mi música</b><button class="act" id="muDir" aria-label="Elegir carpeta"><i>📁</i>Carpeta</button><button class="act s" id="muFiles" aria-label="Elegir canciones"><i>🎵</i>Canciones</button></div>
     <div class="mubox" id="muBox" hidden>
       <div class="mut"><span class="art sm" id="muArt">🎵</span><div class="mt"><b id="muName"></b><small id="muSub"></small></div></div>
       <input type="range" id="muSeek" min="0" max="1000" value="0" step="1" aria-label="Avance de la canción">
@@ -86,14 +93,14 @@
       </div>
     </div>
     <button class="pill go wide" id="muResume" hidden></button>
-    <div class="mupick"><button class="pill go" id="muDir">📁 Elegir carpeta</button><button class="pill" id="muFiles">🎵 Elegir canciones</button></div>
+    
     <input type="file" id="muInDir" webkitdirectory multiple hidden>
     <input type="file" id="muInFiles" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden>
     <div class="muload" id="muLoad" hidden><div class="spin"></div><b>Leyendo tus canciones…</b><small>Con muchas canciones el celular tarda unos segundos. No cierres la app.</small><button class="pill" id="muLoadNo">Cancelar</button></div>
     <label class="sbox" id="muSbox" hidden><span aria-hidden="true">🔍</span><input type="search" id="muQ" placeholder="Buscar canción o artista…" autocomplete="off" enterkeyhint="search"></label>
     <div class="chips" id="muChips"></div>
     <div class="list" id="muList"></div>
-    <div class="empty" id="muEmpty">Toca <b>📁 Elegir carpeta</b> y busca la carpeta donde guardas tu música (por ejemplo <b>Music</b> o <b>Download</b>).<br><br>Si tu celular no deja elegir carpetas, usa <b>🎵 Elegir canciones</b> y marca todas.</div>
+    <div class="empty" id="muEmpty">Toca <b>📁 Carpeta</b> (arriba) y busca la carpeta donde guardas tu música (por ejemplo <b>Music</b> o <b>Download</b>).<br><br>Si tu celular no deja elegir carpetas, usa <b>🎵 Canciones</b> y marca todas.</div>
     <p class="note">Las canciones no se suben a internet: suenan desde tu celular. Por seguridad, el celular pide elegir la carpeta cada vez que abres la app. Sigue sonando con la pantalla apagada.</p>
   </section>
   <section class="page" id="pgSearch">

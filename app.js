@@ -1202,6 +1202,14 @@ function wlClose(tab) {
 $('#wl').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) wlClose(b.dataset.go); });
 $('#wlLast').onclick = () => { const r = RADIOS.find(x => x.id === LS.get('last', '')); wlClose('pgRadio'); if (r) play(r); };
 
+// ---------- pantalla "Cargando…" (se ve apenas abre la app, hasta que está lista) ----------
+const BOOT_AT = performance.now();
+function bootDone() {
+  const b = $('#boot'); if (!b || b.classList.contains('out')) return;
+  setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); }, Math.max(0, 700 - (performance.now() - BOOT_AT)));   // se ve al menos un momento
+}
+setTimeout(bootDone, 8000);       // por si algo tarda demasiado
+
 // ---------- inicio ----------
 (async () => {
   await Promise.all([loadData(true), loadTv(true), loadYt(true)]);    // primero lo guardado en el celular (abre al toque)…
@@ -1219,6 +1227,7 @@ $('#wlLast').onclick = () => { const r = RADIOS.find(x => x.id === LS.get('last'
     document.querySelector('.tabs [data-p=pgYt]').click();
     yaOpen((shared.match(/https?:\/\/\S+/) || [shared])[0]);
   } else if (!tab) wlShow();                            // con acceso directo, entra sin portada
+  bootDone();                                           // quita la pantalla "Cargando…"
   renderPc(); pcFlush();                                // lo que quedó esperando sin internet, se manda ahora
   SYNC.last = Date.now();
   await syncData(false);                                // …y luego lo último que mandó la PC
