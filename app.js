@@ -1208,12 +1208,14 @@ const BOOT_AT = performance.now();
 // Brave en el celular no deja que suene solo: entonces suena con tu primer toque (en la carga o en la portada de bienvenida).
 const BOOT_SND = new Audio('sfx/bienvenida.mp3'); BOOT_SND.volume = 0.8;
 BOOT_SND.play().catch(() => {
+  // ojo: con el dedo, el celular solo da permiso de sonar al SOLTAR (touchend/click), no al apoyar (pointerdown)
+  const ev = ['touchend', 'click'];
   const go = () => {
-    document.removeEventListener('pointerdown', go, true);
+    ev.forEach(n => document.removeEventListener(n, go, true));
     const enCarga = $('#boot') && !$('#boot').classList.contains('out');
     if (enCarga || WL.on) BOOT_SND.play().catch(() => { });
   };
-  document.addEventListener('pointerdown', go, true);
+  ev.forEach(n => document.addEventListener(n, go, true));
 });
 const bootSndOff = () => { if (!BOOT_SND.paused) BOOT_SND.pause(); };
 document.addEventListener('play', e => { if (e.target !== BOOT_SND) bootSndOff(); }, true);   // si empieza una radio, canal o canción, se calla
