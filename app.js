@@ -510,23 +510,28 @@ async function ytPlay(v) {
   if (!Y.queue.includes(v.id)) Y.queue = ytShown().map(x => x.id);
   $('#ytBox').hidden = false; $('#ytName').textContent = v.title + (v.artist ? ' · ' + v.artist : '');
   renderYt(); window.scrollTo(0, 0);
-  let api;
-  try { api = await ytApi(); } catch { toast('⚠ No se pudo abrir YouTube. ¿Hay internet?', 'bad'); return; }
+  try { await ytWarm(); } catch { toast('⚠ No se pudo abrir YouTube. ¿Hay internet?', 'bad'); return; }
   if (Y.cur !== v) return;
-  if (Y.player && Y.player.loadVideoById) { Y.player.loadVideoById(v.id); return; }
-  Y.player = new api.Player('ytPlayer', {
-    videoId: v.id, width: '100%', height: '100%',
-    playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
-    events: {
-      onReady: e => e.target.playVideo(),
-      onStateChange: e => { if (e.data === 0) ytStep(1); },       // terminó: sigue el siguiente
-      onError: e => {
-        if (!Y.cur) return;
-        const why = e.data === 101 || e.data === 150 ? 'no deja verse fuera de YouTube' : 'no está disponible';
-        toast(`<b>${esc(Y.cur.title)}</b> ${why}.<br><small>Toca "Abrir en YouTube" o "Siguiente".</small>`, 'bad', 6000);
+  Y.player.loadVideoById(v.id);
+}
+// el reproductor se prepara apenas se entra a la pestaña YouTube (sin video), así al tocar uno arranca más rápido
+function ytWarm() {
+  if (Y.ready) return Y.ready;
+  return Y.ready = ytApi().then(api => new Promise(ok => {
+    Y.player = new api.Player('ytPlayer', {
+      width: '100%', height: '100%',
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: () => ok(Y.player),
+        onStateChange: e => { if (e.data === 0) ytStep(1); },       // terminó: sigue el siguiente
+        onError: e => {
+          if (!Y.cur) return;
+          const why = e.data === 101 || e.data === 150 ? 'no deja verse fuera de YouTube' : 'no está disponible';
+          toast(`<b>${esc(Y.cur.title)}</b> ${why}.<br><small>Toca "Abrir en YouTube" o "Siguiente".</small>`, 'bad', 6000);
+        }
       }
-    }
-  });
+    });
+  })).catch(e => { Y.ready = null; throw e; });
 }
 function ytStep(d) {
   if (!Y.cur || !Y.queue.length) return;
@@ -735,6 +740,12 @@ $('#fList').addEventListener('click', e => {
 au.addEventListener('playing', () => { if (F.kind === 'radio' && F.res.length) renderFind(); });
 au.addEventListener('pause', () => { if (F.kind === 'radio' && F.res.length) renderFind(); });
 
+// ---------- logo animado: cuando suena algo (radio, TV o YouTube), el aro gira más rápido y brilla ----------
+setInterval(() => {
+  let yt = false; try { yt = !!(Y.cur && Y.player && Y.player.getPlayerState && Y.player.getPlayerState() === 1); } catch { }
+  document.body.classList.toggle('dj-on', P.state === 'live' || T.state === 'live' || yt);
+}, 1000);
+
 // ---------- botón Menú (en lugar de la barra de abajo) ----------
 function menuOpen(on) {
   $('#menu').classList.toggle('open', on);
@@ -753,6 +764,7 @@ document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () =>
   document.body.classList.toggle('no-mini', b.dataset.p === 'pgYt');      // en YouTube no se muestra la radio pegada abajo
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
   if (b.dataset.p === 'pgSearch' && !F.started) { F.started = true; renderChips(); find(); }
+  if (b.dataset.p === 'pgYt' && YTD.videos.length) ytWarm().catch(() => { });     // prepara el reproductor mientras eliges
   setCount();
   window.scrollTo(0, 0);
 });
