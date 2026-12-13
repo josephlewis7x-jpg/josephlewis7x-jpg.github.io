@@ -85,12 +85,15 @@
   <button class="mbtn" id="miniPlay" aria-label="Reproducir o pausar">▶</button>
 </div>
 
-<nav class="tabs">
-  <button class="on" data-p="pgRadio"><span>📻</span>Radios</button>
-  <button data-p="pgTv"><span>📺</span>TV</button>
-  <button data-p="pgYt"><span>▶️</span>YouTube</button>
-  <button data-p="pgSearch"><span>🔍</span>Buscar</button>
-  <button data-p="pgSync"><span>🔄</span>Pasar</button>
+<button class="fab" id="menuBtn" aria-label="Abrir menú"><span id="menuIco" class="ico i-pgRadio">📻</span><small>Menú</small></button>
+<div class="menubg" id="menuBg" hidden></div>
+<nav class="tabs" id="menu" aria-label="Menú">
+  <button class="on" data-p="pgRadio"><span class="ico i-pgRadio">📻</span>Radios</button>
+  <button data-p="pgTv"><span class="ico i-pgTv">📺</span>TV</button>
+  <button data-p="pgYt"><span class="ico i-pgYt">▶️</span>YouTube</button>
+  <button data-p="pgSearch"><span class="ico i-pgSearch">🔍</span>Buscar</button>
+  <button data-p="pgSync"><span class="ico i-pgSync">🔄</span>Pasar</button>
+  <button class="mclose" id="menuClose" aria-label="Cerrar menú"><span class="ico">✕</span>Cerrar</button>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
@@ -136,9 +139,9 @@
     <div class="wl-stats" id="wlStats"></div>
     <button class="wl-main" id="wlLast" hidden><span class="art sm" id="wlArt"></span><span><b>Seguir escuchando</b><small id="wlLastName"></small></span></button>
     <div class="wl-go">
-      <button data-go="pgRadio"><span>📻</span>Radios<small>en vivo</small></button>
-      <button data-go="pgTv"><span>📺</span>TV<small>en vivo</small></button>
-      <button data-go="pgYt"><span>▶️</span>YouTube<small>tus videos</small></button>
+      <button data-go="pgRadio"><span class="ico i-pgRadio">📻</span>Radios<small>en vivo</small></button>
+      <button data-go="pgTv"><span class="ico i-pgTv">📺</span>TV<small>en vivo</small></button>
+      <button data-go="pgYt"><span class="ico i-pgYt">▶️</span>YouTube<small>tus videos</small></button>
     </div>
     <div class="wl-tip">Elige una opción para entrar</div>
   </div>

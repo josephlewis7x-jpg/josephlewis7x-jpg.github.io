@@ -734,9 +734,22 @@ $('#fList').addEventListener('click', e => {
 au.addEventListener('playing', () => { if (F.kind === 'radio' && F.res.length) renderFind(); });
 au.addEventListener('pause', () => { if (F.kind === 'radio' && F.res.length) renderFind(); });
 
+// ---------- botón Menú (en lugar de la barra de abajo) ----------
+function menuOpen(on) {
+  $('#menu').classList.toggle('open', on);
+  $('#menuBg').hidden = !on;
+  $('#menuBtn').setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+$('#menuBtn').onclick = () => menuOpen(!$('#menu').classList.contains('open'));
+$('#menuBg').onclick = () => menuOpen(false);
+$('#menuClose').onclick = () => menuOpen(false);
+
 // ---------- pestañas ----------
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button[data-p]').forEach(x => x.classList.toggle('on', x === b));
+  menuOpen(false);
+  const ico = b.querySelector('.ico'); $('#menuIco').className = ico.className; $('#menuIco').textContent = ico.textContent;   // el botón Menú muestra dónde estás
+  document.body.classList.toggle('no-mini', b.dataset.p === 'pgYt');      // en YouTube no se muestra la radio pegada abajo
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
   if (b.dataset.p === 'pgSearch' && !F.started) { F.started = true; renderChips(); find(); }
   setCount();
