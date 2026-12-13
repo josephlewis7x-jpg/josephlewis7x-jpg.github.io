@@ -455,7 +455,7 @@ $('#vlcGo').onclick = () => { $('#vlcDlg').hidden = true; LS.set('vlcOk', true);
 
 // ---------- YouTube (M.7): tus videos guardados en la PC (solo los enlaces) ----------
 let YTD = { cats: [], videos: [], stats: {} };
-const Y = { cur: null, tab: LS.get('ytTab', 'rec'), queue: [], player: null, api: null, with: LS.get('ytWith', 'daily') };
+const Y = { cur: null, tab: LS.get('ytTab', 'rec'), queue: [], player: null, api: null };
 async function loadYt(cacheOnly) {
   let d = null;
   if (!cacheOnly) try { const r = await fetch('datos/youtube.json', { cache: 'no-cache' }); if (r.ok) d = await r.json(); } catch { }
@@ -475,54 +475,13 @@ function ytShown() {
 function renderYt() {
   const tabs = [['rec', 'Recientes'], ['top', 'Más escuchadas'], ...YTD.cats.map(c => [c.id, c.name])];
   $('#ytChips').innerHTML = YTD.videos.length ? tabs.map(([k, t]) => `<button type="button" data-yc="${esc(k)}" class="${Y.tab === k ? 'on' : ''}">${esc(t)}</button>`).join('') : '';
-  const L = ytShown(), dt = Y.with === 'daily';
-  $('#ytWith').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.w === Y.with));
-  $('#ytWith').hidden = $('#ytWith').previousElementSibling.hidden = !YTD.videos.length;
-  $('#ytNote').textContent = dt ? '🎧 Cada video se abre en la app DailyTube (de Play Store): sin anuncios y sigue sonando con la pantalla apagada.'
-    : 'Al terminar un video sigue el siguiente. Con la pantalla apagada el video se detiene (regla de YouTube).';
+  const L = ytShown();
   $('#ytList').innerHTML = L.map(v => {
     const on = Y.cur && Y.cur.id === v.id;
     return `<button class="ch yt${on ? ' on' : ''}" data-yt="${esc(v.id)}"><span class="art" style="--h:${hue(v.title)}">${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ''}<img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
-      <span class="ct"><b>${esc(v.title || 'Video')}</b><small>${esc(v.artist || '')}</small></span>${dt ? '<span class="dt" aria-label="Se abre en DailyTube">🎧</span>' : ''}</button>`;
+      <span class="ct"><b>${esc(v.title || 'Video')}</b><small>${esc(v.artist || '')}</small></span></button>`;
   }).join('') || (YTD.videos.length ? '<div class="empty">Esta pestaña no tiene videos.</div>' : '');
   $('#ytEmpty').hidden = !!YTD.videos.length || !SYNC.ready;
-}
-$('#ytWith').addEventListener('click', e => {
-  const b = e.target.closest('[data-w]'); if (!b || b.dataset.w === Y.with) return;
-  Y.with = b.dataset.w; LS.set('ytWith', Y.with);
-  if (Y.with === 'daily' && Y.cur) ytStop();
-  renderYt();
-});
-
-// ---- abrir en DailyTube (app de Play Store: sin anuncios y con la pantalla apagada) ----
-// Primero intenta abrirla directo; si el celular no la abre, ofrece el menú "Compartir" de Android y desde ahí se elige DailyTube.
-const DT_PKG = 'free.daily.tube.background';
-const DT_STORE = 'https://play.google.com/store/apps/details?id=' + DT_PKG;
-const ytUrl = v => 'https://www.youtube.com/watch?v=' + v.id;
-function dtShare(v) {
-  if (navigator.share) navigator.share({ title: v.title, url: ytUrl(v) }).catch(() => { });
-  else window.open(ytUrl(v), '_blank');
-}
-function dtOpen(v) {
-  if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio de DJ Lewis
-  if (T.cur) tvStop();
-  if (Y.cur) ytStop();
-  if (!/Android/i.test(navigator.userAgent)) { window.open(ytUrl(v), '_blank'); return; }   // en la PC: YouTube normal
-  if (LS.get('dtWay', 'intent') === 'share') { dtShare(v); return; }
-  let left = false;
-  const gone = () => { if (document.visibilityState === 'hidden') left = true; };
-  const blur = () => { left = true; };     // la ventana de Android "¿Con qué abrir?" no oculta la página, pero sí le quita el foco
-  document.addEventListener('visibilitychange', gone);
-  window.addEventListener('blur', blur, { once: true });
-  location.href = `intent://www.youtube.com/watch?v=${v.id}#Intent;scheme=https;action=android.intent.action.VIEW;package=${DT_PKG};end`;
-  setTimeout(() => {
-    document.removeEventListener('visibilitychange', gone); window.removeEventListener('blur', blur);
-    if (left || document.visibilityState === 'hidden') return;    // se abrió DailyTube (o la ventana para elegirla)
-    Y.dtPending = v;
-    toast(`No se pudo abrir DailyTube directo.<br><button class="pill go" id="dtShareBtn">📤 Compartir con DailyTube</button><button class="pill" id="dtStoreBtn">Instalar DailyTube</button>`, '', 9000);
-    $('#dtShareBtn').onclick = () => { LS.set('dtWay', 'share'); $('#toast').hidden = true; dtShare(Y.dtPending); };
-    $('#dtStoreBtn').onclick = () => { $('#toast').hidden = true; location.href = DT_STORE; };
-  }, 1800);
 }
 $('#ytChips').addEventListener('click', e => {
   const b = e.target.closest('[data-yc]'); if (!b) return;
@@ -531,7 +490,6 @@ $('#ytChips').addEventListener('click', e => {
 $('#ytList').addEventListener('click', e => {
   const b = e.target.closest('[data-yt]'); if (!b) return;
   const v = YTD.videos.find(x => x.id === b.dataset.yt); if (!v) return;
-  if (Y.with === 'daily') { dtOpen(v); return; }
   Y.queue = ytShown().map(x => x.id);
   ytPlay(v);
 });
