@@ -908,7 +908,8 @@ au.addEventListener('pause', () => { if (F.kind === 'radio' && F.res.length) ren
 // El navegador no deja leer carpetas solo: la persona elige la carpeta (o las canciones) y se reproducen desde el celular, sin subir nada.
 const mu = $('#mu');
 const MU_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|wma|amr)$/i;
-const M = { songs: [], cur: null, active: false, tab: 'all', rnd: LS.get('muRnd', false), url: '', q: '', queue: [], hist: [], errs: 0, seekTo: 0, saveT: 0 };
+const M = { songs: [], cur: null, active: false, tab: 'all', rnd: LS.get('muRnd', false), url: '', q: '', queue: [], hist: [], errs: 0, seekTo: 0, saveT: 0, fila: [], lim: 200, loadT: 0 };
+const MU_PAGE = 200;     // con muchas canciones se muestran de a 200 (la pantalla aparece rápido)
 const MST = LS.get('muSt', {});            // nombre del archivo → [veces, última vez]
 const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function muParse(f) {
@@ -917,10 +918,17 @@ function muParse(f) {
   const m = base.split(/\s+[-–]\s+/);
   return m.length > 1 ? { title: m.slice(1).join(' - '), artist: m[0], folder } : { title: base, artist: '', folder };
 }
+function muLoading(on) {
+  clearTimeout(M.loadT);
+  $('#muLoad').hidden = !on;
+  if (on) M.loadT = setTimeout(() => muLoading(false), 90000);     // por si el celular no avisa que cancelaste
+}
+$('#muLoadNo').onclick = () => muLoading(false);
 function muAdd(files, replace) {
+  muLoading(false);
   const L = [...files].filter(f => MU_EXT.test(f.name) || /^audio\//.test(f.type));
   if (!L.length) { toast('No encontré canciones en lo que elegiste.', 'bad'); return; }
-  if (replace) M.songs = M.songs.filter(s => M.cur && s === M.cur);     // la que suena sigue sonando
+  if (replace) { M.songs = M.songs.filter(s => M.cur && s === M.cur); M.fila = []; }     // la que suena sigue sonando
   const seen = new Set(M.songs.map(s => s.key));
   let n = 0;
   for (const f of L) {
@@ -928,20 +936,24 @@ function muAdd(files, replace) {
     seen.add(key); M.songs.push({ key, name: f.name, file: f, ...muParse(f) }); n++;
   }
   M.songs.sort((a, b) => (a.artist + a.title).localeCompare(b.artist + b.title, 'es'));
-  if (M.tab.startsWith('f:') && !M.songs.some(s => 'f:' + s.folder === M.tab)) M.tab = 'all';
+  if (M.tab.startsWith('f:') && !M.songs.some(s => 'f:' + s.folder === M.tab) || M.tab === 'fila') M.tab = 'all';
+  M.lim = MU_PAGE;
   toast(`🎵 ${n === 1 ? '1 canción lista' : n + ' canciones listas'}.`, '', 2500);
   muResumeOffer(); renderMu(); setCount();
 }
-$('#muDir').onclick = () => $('#muInDir').click();
-$('#muFiles').onclick = () => $('#muInFiles').click();
-$('#muInDir').addEventListener('change', e => { if (e.target.files.length) muAdd(e.target.files, true); e.target.value = ''; });
-$('#muInFiles').addEventListener('change', e => { if (e.target.files.length) muAdd(e.target.files, false); e.target.value = ''; });
+$('#muDir').onclick = () => { muLoading(true); $('#muInDir').click(); };
+$('#muFiles').onclick = () => { muLoading(true); $('#muInFiles').click(); };
+for (const [id, rep] of [['#muInDir', true], ['#muInFiles', false]]) {
+  $(id).addEventListener('change', e => { if (e.target.files.length) setTimeout(() => { muAdd(e.target.files, rep); e.target.value = ''; }, 30); else muLoading(false); });
+  $(id).addEventListener('cancel', () => muLoading(false));
+}
 
 const muSt = (s, i) => (MST[s.name] || [0, 0])[i] || 0;      // 0 = veces, 1 = última vez
 function muShown() {
   const q = norm(M.q);
   let L = M.songs.filter(s => !q || norm(s.title + ' ' + s.artist + ' ' + s.folder).includes(q));
-  if (M.tab === 'top') L = L.filter(s => muSt(s, 0)).sort((a, b) => muSt(b, 0) - muSt(a, 0) || muSt(b, 1) - muSt(a, 1));
+  if (M.tab === 'fila') L = M.fila.map(k => M.songs.find(s => s.key === k)).filter(s => s && (!q || L.includes(s)));
+  else if (M.tab === 'top') L = L.filter(s => muSt(s, 0)).sort((a, b) => muSt(b, 0) - muSt(a, 0) || muSt(b, 1) - muSt(a, 1));
   else if (M.tab === 'rec') L = L.filter(s => muSt(s, 1)).sort((a, b) => muSt(b, 1) - muSt(a, 1));
   else if (M.tab.startsWith('f:')) L = L.filter(s => 'f:' + s.folder === M.tab);
   return L;
@@ -950,21 +962,62 @@ function renderMu() {
   const has = M.songs.length > 0;
   $('#muSbox').hidden = !has; $('#muEmpty').hidden = has;
   const folders = [...new Set(M.songs.map(s => s.folder).filter(Boolean))];
-  const tabs = [['all', 'Todas'], ['top', 'Más escuchadas'], ['rec', 'Recientes'], ...(folders.length > 1 ? folders.map(f => ['f:' + f, '📁 ' + f]) : [])];
+  M.fila = M.fila.filter(k => M.songs.some(s => s.key === k));
+  const nf = M.fila.length, fl = M.tab === 'fila';
+  const tabs = [['all', 'Todas'], ...(nf || fl ? [['fila', `📋 Fila (${nf})`]] : []), ['top', 'Más escuchadas'], ['rec', 'Recientes'], ...(folders.length > 1 ? folders.map(f => ['f:' + f, '📁 ' + f]) : [])];
   $('#muChips').innerHTML = has ? tabs.map(([k, t]) => `<button type="button" data-mc="${esc(k)}" class="${M.tab === k ? 'on' : ''}">${esc(t)}</button>`).join('') : '';
-  const L = muShown(), playing = M.active && !mu.paused;
-  $('#muList').innerHTML = L.map(s => {
-    const on = M.cur === s;
-    return `<button class="ch mu${on ? ' on' : ''}" data-mk="${esc(s.key)}"><span class="art" style="--h:${hue(s.artist || s.title)}">${on ? '' : '🎵'}${on && playing ? '<span class="eq"><i></i><i></i><i></i></span>' : on ? '⏸' : ''}</span>
-      <span class="ct"><b>${esc(s.title)}</b><small>${esc([s.artist, muSt(s, 0) ? `${muSt(s, 0)} ${muSt(s, 0) > 1 ? 'veces' : 'vez'}` : ''].filter(Boolean).join(' · ') || s.folder || ' ')}</small></span></button>`;
-  }).join('') || (has ? `<div class="empty">${M.q ? 'Ninguna canción con ese nombre.' : M.tab === 'top' || M.tab === 'rec' ? 'Todavía no escuchaste canciones aquí.' : 'No hay canciones.'}</div>` : '');
+  const all = muShown(), L = all.slice(0, M.lim), playing = M.active && !mu.paused;
+  $('#muList').innerHTML = L.map((s, i) => {
+    const on = M.cur === s, fi = M.fila.indexOf(s.key);
+    const right = fl
+      ? `${i ? `<span class="fa sm" role="button" aria-label="Subir" data-fup="${esc(s.key)}">▲</span>` : ''}<span class="fa sm" role="button" aria-label="Quitar de la Fila" data-fx="${esc(s.key)}">✕</span>`
+      : `<span class="fa${fi >= 0 ? ' in' : ''}" role="button" aria-label="${fi >= 0 ? 'Quitar de la Fila' : 'Agregar a la Fila'}" data-mf="${esc(s.key)}">${fi >= 0 ? fi + 1 + 'º' : '＋'}</span>`;
+    return `<button class="ch mu${on ? ' on' : ''}" data-mk="${esc(s.key)}">${fl ? `<span class="num">${i + 1}</span>` : ''}<span class="art" style="--h:${hue(s.artist || s.title)}">${on ? '' : '🎵'}${on && playing ? '<span class="eq"><i></i><i></i><i></i></span>' : on ? '⏸' : ''}</span>
+      <span class="ct"><b>${esc(s.title)}</b><small>${esc([s.artist, muSt(s, 0) ? `${muSt(s, 0)} ${muSt(s, 0) > 1 ? 'veces' : 'vez'}` : ''].filter(Boolean).join(' · ') || s.folder || ' ')}</small></span>${right}</button>`;
+  }).join('') + (all.length > L.length ? `<button class="pill wide mumore" id="muMore">Ver más (${all.length - L.length} canciones)</button>` : '')
+    + (fl && nf ? '<button class="pill del wide mumore" id="muFilaClr">🗑 Vaciar la Fila</button>' : '')
+    || (has ? `<div class="empty">${M.q ? 'Ninguna canción con ese nombre.' : fl ? 'La Fila está vacía. Toca ＋ en una canción para agregarla.' : M.tab === 'top' || M.tab === 'rec' ? 'Todavía no escuchaste canciones aquí.' : 'No hay canciones.'}</div>` : '');
+  muUpNext();
 }
-$('#muChips').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) { M.tab = b.dataset.mc; renderMu(); } });
-$('#muQ').addEventListener('input', e => { M.q = e.target.value.trim(); renderMu(); });
+// ---- Fila (como en la PC): las canciones con ＋ suenan primero, en ese orden; después sigue la lista normal
+function muFila(s) {
+  const i = M.fila.indexOf(s.key);
+  if (i >= 0) { M.fila.splice(i, 1); toast(`Quitada de la Fila: <b>${esc(s.title)}</b>.`, '', 2200); renderMu(); return; }
+  if (!M.cur || !M.active) { M.queue = muShown(); muPlay(s); toast(`▶ Sonando: <b>${esc(s.title)}</b>. Lo que agregues con ＋ sigue después.`, '', 3000); return; }
+  M.fila.push(s.key);
+  toast(`📋 <b>${esc(s.title)}</b> agregada a la Fila (${M.fila.length}º).`, '', 2200);
+  renderMu();
+}
+function muNextSong() {        // la que sigue: primero la Fila; si no, la lista (o "aleatorio")
+  const f = M.fila.map(k => M.songs.find(s => s.key === k)).find(s => s && s !== M.cur);
+  if (f) return { s: f, fila: true };
+  if (M.rnd) return { rnd: true };
+  const Q = (M.queue.length ? M.queue : M.songs).filter(s => M.songs.includes(s));
+  if (!Q.length) return null;
+  return { s: Q[(Q.indexOf(M.cur) + 1) % Q.length] };
+}
+function muUpNext() {
+  const n = M.cur ? muNextSong() : null, el = $('#muUpNext');
+  el.textContent = !n ? '' : n.rnd ? '⏭ Sigue: una al azar 🔀' : `⏭ Sigue: ${n.s.title}${n.fila ? ' (de la Fila)' : ''}`;
+}
+$('#muChips').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) { M.tab = b.dataset.mc; M.lim = MU_PAGE; renderMu(); } });
+$('#muQ').addEventListener('input', e => { M.q = e.target.value.trim(); M.lim = MU_PAGE; renderMu(); });
 $('#muList').addEventListener('click', e => {
+  if (e.target.id === 'muMore') { M.lim += MU_PAGE; renderMu(); return; }
+  if (e.target.id === 'muFilaClr') { if (confirm('¿Vaciar la Fila?')) { M.fila = []; renderMu(); } return; }
+  const sk = e.target.closest('[data-mf],[data-fx],[data-fup]');
+  if (sk) {
+    e.stopPropagation();
+    const k = sk.dataset.mf || sk.dataset.fx || sk.dataset.fup, s = M.songs.find(x => x.key === k); if (!s) return;
+    if (sk.dataset.mf) muFila(s);
+    else if (sk.dataset.fx) { M.fila = M.fila.filter(x => x !== k); renderMu(); }
+    else { const i = M.fila.indexOf(k); if (i > 0) { [M.fila[i - 1], M.fila[i]] = [M.fila[i], M.fila[i - 1]]; renderMu(); } }
+    return;
+  }
   const b = e.target.closest('[data-mk]'); if (!b) return;
   const s = M.songs.find(x => x.key === b.dataset.mk); if (!s) return;
   if (M.cur === s && M.active) { muToggle(); return; }
+  if (M.tab === 'fila') { M.fila = M.fila.filter(x => x !== s.key); muPlay(s); return; }     // desde la Fila: suena ya y sale de la Fila
   M.queue = muShown(); M.hist = []; muPlay(s);
 });
 
@@ -999,6 +1052,9 @@ function muToggle() {
 function muStep(d) {
   const Q = (M.queue.length ? M.queue : M.songs).filter(s => M.songs.includes(s)); if (!Q.length) return;
   if (d < 0 && mu.currentTime > 4) { mu.currentTime = 0; return; }         // "anterior" a los 4 s: vuelve al inicio
+  if (d > 0) {                                                               // primero la Fila
+    while (M.fila.length) { const s = M.songs.find(x => x.key === M.fila[0]); M.fila.shift(); if (s && s !== M.cur) { muPlay(s); return; } }
+  }
   let next;
   if (M.rnd && Q.length > 1) {
     const recent = new Set(M.hist.slice(-Math.min(Q.length - 1, 30)));
@@ -1042,6 +1098,7 @@ function muPaint() {
     $('#muPlay').textContent = on ? '⏸' : '▶'; $('#muMiniPlay').textContent = on ? '⏸' : '▶';
   }
   $('#muRnd').classList.toggle('on', M.rnd);
+  muUpNext();
   if (M.active && 'mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
 }
 function muMeta() {

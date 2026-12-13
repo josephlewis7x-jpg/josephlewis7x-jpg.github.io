@@ -76,6 +76,7 @@
       <div class="mut"><span class="art sm" id="muArt">🎵</span><div class="mt"><b id="muName"></b><small id="muSub"></small></div></div>
       <input type="range" id="muSeek" min="0" max="1000" value="0" step="1" aria-label="Avance de la canción">
       <div class="mutm"><span id="muCur">0:00</span><span id="muDur">0:00</span></div>
+      <div class="munx" id="muUpNext"></div>
       <div class="ctrl mu">
         <button class="cb sm" id="muRnd" aria-label="Aleatorio">🔀</button>
         <button class="cb" id="muPrev" aria-label="Canción anterior">⏮</button>
@@ -88,6 +89,7 @@
     <div class="mupick"><button class="pill go" id="muDir">📁 Elegir carpeta</button><button class="pill" id="muFiles">🎵 Elegir canciones</button></div>
     <input type="file" id="muInDir" webkitdirectory multiple hidden>
     <input type="file" id="muInFiles" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden>
+    <div class="muload" id="muLoad" hidden><div class="spin"></div><b>Leyendo tus canciones…</b><small>Con muchas canciones el celular tarda unos segundos. No cierres la app.</small><button class="pill" id="muLoadNo">Cancelar</button></div>
     <label class="sbox" id="muSbox" hidden><span aria-hidden="true">🔍</span><input type="search" id="muQ" placeholder="Buscar canción o artista…" autocomplete="off" enterkeyhint="search"></label>
     <div class="chips" id="muChips"></div>
     <div class="list" id="muList"></div>
