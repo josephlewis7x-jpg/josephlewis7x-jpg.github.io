@@ -1203,6 +1203,12 @@ $('#wlLast').onclick = () => { const r = RADIOS.find(x => x.id === LS.get('last'
 
 // ---------- pantalla "Cargando…" (se ve apenas abre la app, hasta que está lista) ----------
 const BOOT_AT = performance.now();
+// sonido: los primeros 5 s de la bienvenida de la PC (si el navegador no deja sonar solo, suena al primer toque mientras se ve la carga)
+const BOOT_SND = new Audio('sfx/bienvenida.mp3'); BOOT_SND.volume = 0.8;
+BOOT_SND.play().catch(() => {
+  const go = () => { if ($('#boot') && !$('#boot').classList.contains('out')) BOOT_SND.play().catch(() => { }); };
+  document.addEventListener('pointerdown', go, { once: true });
+});
 function bootDone() {
   const b = $('#boot'); if (!b || b.classList.contains('out')) return;
   setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); }, Math.max(0, 5000 - (performance.now() - BOOT_AT)));   // se ve al menos un momento
