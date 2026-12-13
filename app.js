@@ -511,11 +511,13 @@ function dtOpen(v) {
   if (LS.get('dtWay', 'intent') === 'share') { dtShare(v); return; }
   let left = false;
   const gone = () => { if (document.visibilityState === 'hidden') left = true; };
+  const blur = () => { left = true; };     // la ventana de Android "¿Con qué abrir?" no oculta la página, pero sí le quita el foco
   document.addEventListener('visibilitychange', gone);
+  window.addEventListener('blur', blur, { once: true });
   location.href = `intent://www.youtube.com/watch?v=${v.id}#Intent;scheme=https;action=android.intent.action.VIEW;package=${DT_PKG};end`;
   setTimeout(() => {
-    document.removeEventListener('visibilitychange', gone);
-    if (left || document.visibilityState === 'hidden') return;    // se abrió DailyTube
+    document.removeEventListener('visibilitychange', gone); window.removeEventListener('blur', blur);
+    if (left || document.visibilityState === 'hidden') return;    // se abrió DailyTube (o la ventana para elegirla)
     Y.dtPending = v;
     toast(`No se pudo abrir DailyTube directo.<br><button class="pill go" id="dtShareBtn">📤 Compartir con DailyTube</button><button class="pill" id="dtStoreBtn">Instalar DailyTube</button>`, '', 9000);
     $('#dtShareBtn').onclick = () => { LS.set('dtWay', 'share'); $('#toast').hidden = true; dtShare(Y.dtPending); };
