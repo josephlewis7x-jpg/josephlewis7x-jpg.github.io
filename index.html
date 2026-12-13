@@ -63,10 +63,34 @@
         <button class="pill" id="ytStop" aria-label="Cerrar video">✕</button>
       </div>
     </div>
+    <button class="pill go wide" id="ytAdd">➕ Agregar video</button>
     <div class="chips" id="ytChips"></div>
     <div class="list" id="ytList"></div>
     <div class="empty" id="ytEmpty" hidden>Todavía no hay videos. En la PC guarda videos en ▶ YouTube y luego toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
     <p class="note">Al terminar un video sigue el siguiente. Con la pantalla apagada el video se detiene (regla de YouTube).</p>
+  </section>
+  <section class="page" id="pgMu">
+    <div class="mubox" id="muBox" hidden>
+      <div class="mut"><span class="art sm" id="muArt">🎵</span><div class="mt"><b id="muName"></b><small id="muSub"></small></div></div>
+      <input type="range" id="muSeek" min="0" max="1000" value="0" step="1" aria-label="Avance de la canción">
+      <div class="mutm"><span id="muCur">0:00</span><span id="muDur">0:00</span></div>
+      <div class="ctrl mu">
+        <button class="cb sm" id="muRnd" aria-label="Aleatorio">🔀</button>
+        <button class="cb" id="muPrev" aria-label="Canción anterior">⏮</button>
+        <button class="cb big" id="muPlay" aria-label="Reproducir o pausar">▶</button>
+        <button class="cb" id="muNext" aria-label="Canción siguiente">⏭</button>
+        <button class="cb sm" id="muClose" aria-label="Detener">⏹</button>
+      </div>
+    </div>
+    <button class="pill go wide" id="muResume" hidden></button>
+    <div class="mupick"><button class="pill go" id="muDir">📁 Elegir carpeta</button><button class="pill" id="muFiles">🎵 Elegir canciones</button></div>
+    <input type="file" id="muInDir" webkitdirectory multiple hidden>
+    <input type="file" id="muInFiles" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden>
+    <label class="sbox" id="muSbox" hidden><span aria-hidden="true">🔍</span><input type="search" id="muQ" placeholder="Buscar canción o artista…" autocomplete="off" enterkeyhint="search"></label>
+    <div class="chips" id="muChips"></div>
+    <div class="list" id="muList"></div>
+    <div class="empty" id="muEmpty">Toca <b>📁 Elegir carpeta</b> y busca la carpeta donde guardas tu música (por ejemplo <b>Music</b> o <b>Download</b>).<br><br>Si tu celular no deja elegir carpetas, usa <b>🎵 Elegir canciones</b> y marca todas.</div>
+    <p class="note">Las canciones no se suben a internet: suenan desde tu celular. Por seguridad, el celular pide elegir la carpeta cada vez que abres la app. Sigue sonando con la pantalla apagada.</p>
   </section>
   <section class="page" id="pgSearch">
     <form class="sbox" id="fForm" autocomplete="off"><span aria-hidden="true">🔍</span><input type="search" id="fq" placeholder="Nombre o género (cumbia, salsa…)" enterkeyhint="search"><button type="submit" class="go2" aria-label="Buscar">Buscar</button></form>
@@ -80,6 +104,9 @@
     <div class="card" id="syncCard"></div>
     <button class="pill go wide" id="syncNow">🔄 Buscar cambios ahora</button>
     <div class="card mutc">Se actualiza sola cada vez que abres la app con internet.<br><br>Para mandar cambios desde la PC: en DJ Lewis toca <b>📱</b> → <b>🌎 DJ Lewis Móvil</b> → <b>📲 Enviar al celular</b>.</div>
+    <div class="ph2">📤 Mandar a la PC</div>
+    <div class="card mutc">Lo que guardes aquí (radios, canales y videos) llega solo a DJ Lewis de la PC, desde cualquier lugar. La PC lo agrega en unos minutos si DJ Lewis está abierto (si no, apenas lo abras).</div>
+    <div class="card" id="pcCard"></div>
   </section>
 </main>
 
@@ -88,6 +115,12 @@
   <div class="mt"><b id="miniName"></b><small id="miniSt"></small></div>
   <button class="mbtn" id="miniPlay" aria-label="Reproducir o pausar">▶</button>
 </div>
+<div class="mini" id="muMini" hidden>
+  <span class="art sm mu-ic">🎵</span>
+  <div class="mt"><b id="muMiniName"></b><small id="muMiniSt"></small></div>
+  <button class="mbtn" id="muMiniPlay" aria-label="Reproducir o pausar">▶</button>
+  <button class="mbtn sec" id="muMiniNext" aria-label="Siguiente">⏭</button>
+</div>
 
 <button class="fab" id="menuBtn" aria-label="Abrir menú"><span id="menuIco" class="ico i-pgRadio">📻</span><small>Menú</small></button>
 <div class="menubg" id="menuBg" hidden></div>
@@ -95,6 +128,7 @@
   <button class="on" data-p="pgRadio"><span class="ico i-pgRadio">📻</span>Radios</button>
   <button data-p="pgTv"><span class="ico i-pgTv">📺</span>TV</button>
   <button data-p="pgYt"><span class="ico i-pgYt">▶️</span>YouTube</button>
+  <button data-p="pgMu"><span class="ico i-pgMu">🎵</span>Mi música</button>
   <button data-p="pgSearch"><span class="ico i-pgSearch">🔍</span>Buscar</button>
   <button data-p="pgSync"><span class="ico i-pgSync">🔄</span>Pasar</button>
   <button class="mclose" id="menuClose" aria-label="Cerrar menú"><span class="ico">✕</span>Cerrar</button>
@@ -133,6 +167,32 @@
     <div class="dlgb"><button class="pill" id="vlcNo">Cancelar</button><button class="pill go" id="vlcGo">Abrir en VLC</button></div>
   </div>
 </div>
+<div class="dlg" id="yaDlg" hidden>
+  <div class="dlgc form">
+    <b>➕ Agregar video de YouTube</b>
+    <input type="url" id="yaUrl" class="fin" placeholder="Pega el enlace de YouTube" autocomplete="off">
+    <div class="yainfo" id="yaInfo"></div>
+    <small class="mutl">¿En qué pestaña?</small>
+    <div class="chips" id="yaCats"></div>
+    <div class="dlgb"><button class="pill" id="yaNo">Cancelar</button><button class="pill go" id="yaGo">Agregar</button></div>
+    <small class="mutl">También desde la app de YouTube: <b>Compartir → DJ Lewis</b>.</small>
+  </div>
+</div>
+<div class="dlg" id="howDlg" hidden>
+  <div class="dlgc form left">
+    <b>🔑 Cómo crear la clave (una sola vez)</b>
+    <ol class="how">
+      <li>Es más fácil en la <b>PC</b>. Entra a GitHub con tu cuenta y abre: <a id="howLink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+      <li><b>Token name:</b> escribe <i>DJ Lewis celular</i>.</li>
+      <li><b>Expiration:</b> elige la fecha más lejana que te deje.</li>
+      <li><b>Repository access:</b> marca <i>Only select repositories</i> y elige <b id="howRepo"></b>.</li>
+      <li><b>Permissions → Repository permissions → Contents:</b> elige <i>Read and write</i>.</li>
+      <li>Toca <b>Generate token</b> y cópiala (empieza con <i>github_pat_</i>).</li>
+      <li>Mándatela al celular (por ejemplo por WhatsApp a ti mismo), cópiala y pégala aquí. Después borra ese mensaje.</li>
+    </ol>
+    <div class="dlgb"><button class="pill go" id="howOk">Entendido</button></div>
+  </div>
+</div>
 <div class="wl" id="wl" role="dialog" aria-label="Bienvenida a DJ Lewis" hidden>
   <i class="wl-woofer" id="wlWoofer"></i>
   <div class="wl-in">
@@ -146,12 +206,14 @@
       <button data-go="pgRadio"><span class="ico i-pgRadio">📻</span>Radios<small>en vivo</small></button>
       <button data-go="pgTv"><span class="ico i-pgTv">📺</span>TV<small>en vivo</small></button>
       <button data-go="pgYt"><span class="ico i-pgYt">▶️</span>YouTube<small>tus videos</small></button>
+      <button data-go="pgMu"><span class="ico i-pgMu">🎵</span>Mi música<small>del celular</small></button>
     </div>
     <div class="wl-tip">Elige una opción para entrar</div>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
 <audio id="au" preload="none"></audio>
+<audio id="mu" preload="auto"></audio>
 <script src="app.js"></script>
 </body>
 </html>

@@ -67,7 +67,7 @@ async function loadData(cacheOnly) {
 }
 function setCount() {      // el contador de arriba, según la pestaña abierta
   const p = (document.querySelector('.tabs button.on') || {}).dataset || {}, n = (k, a, b) => k ? `● ${k} ${k > 1 ? b : a}` : '';
-  $('#count').textContent = p.p === 'pgTv' ? n(CHANNELS.length, 'canal', 'canales') : p.p === 'pgYt' ? n(YTD.videos.length, 'video', 'videos') : n(RADIOS.length, 'radio', 'radios');
+  $('#count').textContent = p.p === 'pgTv' ? n(CHANNELS.length, 'canal', 'canales') : p.p === 'pgYt' ? n(YTD.videos.length, 'video', 'videos') : p.p === 'pgMu' ? n(M.songs.length, 'canción', 'canciones') : n(RADIOS.length, 'radio', 'radios');
 }
 const ordered = () => [...RADIOS.filter(r => FAV.has(r.id)), ...RADIOS.filter(r => !FAV.has(r.id))];
 
@@ -117,6 +117,7 @@ function play(r, fresh) {
   if (!r) return;
   if (T.cur) tvStop();       // la radio cierra la TV
   if (Y.cur) ytStop();       // y YouTube
+  muOff();                   // y pausa Mi música
   const same = P.cur && P.cur.id === r.id;
   P.cur = r; LS.set('last', r.id);
   if (!same) P.renewed = false;
@@ -234,7 +235,7 @@ function paint() {
     $('#shFav').textContent = f ? '★' : '☆'; $('#shFav').classList.toggle('on', f);
     $('#bSave').hidden = isSavedR(r); $('#bDel').hidden = !r.mine;
   }
-  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : (r ? 'paused' : 'none');
+  if ('mediaSession' in navigator && !M.active) navigator.mediaSession.playbackState = on ? 'playing' : (r ? 'paused' : 'none');
   markEq();
 }
 function openSheet() { if (P.cur) { $('#sheet').hidden = false; paint(); history.pushState({ sheet: 1 }, ''); } }
@@ -291,8 +292,9 @@ function meta() {
   const art = src ? [{ src: new URL(src, location.href).href, sizes: '256x256' }] : [{ src: new URL('img/dj-lewis.png', location.href).href, sizes: '256x256', type: 'image/png' }];
   navigator.mediaSession.metadata = new MediaMetadata({ title: r.short, artist: (r.fq ? r.fq + ' · ' : '') + 'En vivo', album: 'DJ Lewis', artwork: art });
 }
+const MS_H = {};              // se guardan para que Mi música pueda tomar los controles cuando suena
 if ('mediaSession' in navigator) {
-  const ms = navigator.mediaSession, H = (a, f) => { try { ms.setActionHandler(a, f); } catch { } };
+  const ms = navigator.mediaSession, H = (a, f) => { MS_H[a] = f; try { ms.setActionHandler(a, f); } catch { } };
   H('play', () => { if (T.cur) vid.play(); else if (P.state !== 'live') play(P.cur); });
   H('pause', () => { if (T.cur) vid.pause(); else if (P.state === 'live' || P.state === 'wait') toggle(); });
   H('stop', () => { if (T.cur) tvStop(); else if (P.state === 'live' || P.state === 'wait') toggle(); });
@@ -383,6 +385,7 @@ function tvSt(s) {
 function tvPlay(c) {
   if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio
   if (Y.cur) ytStop();
+  muOff();
   T.cur = c;
   $('#tvBox').hidden = false; $('#tvName').textContent = tvShort(c.name);
   $('#tvSave').hidden = isSavedT(c);
@@ -456,12 +459,22 @@ $('#vlcGo').onclick = () => { $('#vlcDlg').hidden = true; LS.set('vlcOk', true);
 // ---------- YouTube (M.7): tus videos guardados en la PC (solo los enlaces) ----------
 let YTD = { cats: [], videos: [], stats: {} };
 const Y = { cur: null, tab: LS.get('ytTab', 'rec'), queue: [], player: null, api: null };
+let MYV = LS.get('myV', []);      // videos agregados en el celular (M.11), hasta que la PC los devuelva en su lista
 async function loadYt(cacheOnly) {
   let d = null;
   if (!cacheOnly) try { const r = await fetch('datos/youtube.json', { cache: 'no-cache' }); if (r.ok) d = await r.json(); } catch { }
   if (d && Array.isArray(d.videos)) LS.set('yt', d); else d = LS.get('yt', null) || { videos: [], cats: [] };
   SYNC.ytAt = d.at || 0;
-  YTD = { cats: d.cats || [], videos: (d.videos || []).filter(v => v && /^[\w-]{11}$/.test(v.id)), stats: d.stats || {} };
+  YTD = { cats: d.cats || [], videos: (d.videos || []).filter(v => v && /^[\w-]{11}$/.test(v.id)), stats: { ...(d.stats || {}) } };
+  // + los agregados en el celular: si la PC ya los tiene (con su pestaña), se dejan de guardar aparte
+  const byId = new Map(YTD.videos.map(v => [v.id, v]));
+  MYV = MYV.filter(m => { const p = byId.get(m.id); return !p || !(m.cats || []).every(c => (p.cats || []).includes(c)); });
+  LS.set('myV', MYV);
+  for (const m of MYV) {
+    const p = byId.get(m.id);
+    if (p) p.cats = [...new Set([...(p.cats || []), ...(m.cats || [])])];
+    else { YTD.videos.unshift({ id: m.id, title: m.title, artist: m.artist, cats: m.cats || [], mine: true }); if (!YTD.stats[m.id]) YTD.stats[m.id] = [m.at, m.at, 0]; }
+  }
   if (Y.tab !== 'rec' && Y.tab !== 'top' && !YTD.cats.some(c => c.id === Y.tab)) Y.tab = 'rec';
 }
 const ytSt = (v, i) => (YTD.stats[v.id] || [0, 0, 0])[i] || 0;   // 0 = primera vez, 1 = última vez, 2 = veces
@@ -479,7 +492,7 @@ function renderYt() {
   $('#ytList').innerHTML = L.map(v => {
     const on = Y.cur && Y.cur.id === v.id;
     return `<button class="ch yt${on ? ' on' : ''}" data-yt="${esc(v.id)}"><span class="art" style="--h:${hue(v.title)}">${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ''}<img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
-      <span class="ct"><b>${esc(v.title || 'Video')}</b><small>${esc(v.artist || '')}</small></span></button>`;
+      <span class="ct"><b>${esc(v.title || 'Video')}</b><small>${v.mine ? (pcStat('yt', v) === 'ok' ? '📱 Agregado en el celular · ✓ enviado a la PC' : '📱 Agregado en el celular') + (v.artist ? ' · ' : '') : ''}${esc(v.artist || '')}</small></span></button>`;
   }).join('') || (YTD.videos.length ? '<div class="empty">Esta pestaña no tiene videos.</div>' : '');
   $('#ytEmpty').hidden = !!YTD.videos.length || !SYNC.ready;
 }
@@ -506,6 +519,7 @@ function ytApi() {
 async function ytPlay(v) {
   if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio
   if (T.cur) tvStop();
+  muOff();
   Y.cur = v;
   if (!Y.queue.includes(v.id)) Y.queue = ytShown().map(x => x.id);
   $('#ytBox').hidden = false; $('#ytName').textContent = v.title + (v.artist ? ' · ' + v.artist : '');
@@ -559,7 +573,8 @@ function saveRadio(s, on) {
   if (on) {
     if (isSavedR(s)) return;
     MYR.push({ id: s.id, uuid: s.uuid, name: s.name, url: s.orig || s.url, fav: s.fav, cc: s.cc, tags: s.tags, kbps: s.kbps, hls: s.hls });
-    toast('☆ Guardada en tu lista del celular.', '', 2500);
+    pcSend('radio', { uuid: s.uuid || '', name: s.name, url: s.orig || s.url, fav: s.fav || '', cc: s.cc || '', tags: s.tags || '', kbps: s.kbps || 0, hls: !!s.hls });
+    toast(GH.key ? '☆ Guardada en el celular y mandada a la PC.' : '☆ Guardada en tu lista del celular.<br><small>Para que llegue a la PC, pon la clave en 🔄 Pasar.</small>', '', 3500);
   } else {
     MYR = MYR.filter(x => x.id !== s.id);
     FAV.delete(s.id); LS.set('fav', [...FAV]);
@@ -572,7 +587,8 @@ function saveTv(c, on) {
   if (on) {
     if (isSavedT(c)) return;
     MYT.push({ id: c.id, name: c.name, url: c.url, logo: c.logo, q: c.q, cat: c.cat });
-    toast('☆ Canal guardado en tu lista del celular.', '', 2500);
+    pcSend('tv', { name: c.name, url: c.url, logo: c.logo || '', q: c.q || 0, cat: c.cat || '' });
+    toast(GH.key ? '☆ Canal guardado en el celular y mandado a la PC.' : '☆ Canal guardado en tu lista del celular.<br><small>Para que llegue a la PC, pon la clave en 🔄 Pasar.</small>', '', 3500);
   } else {
     MYT = MYT.filter(x => x.id !== c.id);
     if (T.cur && T.cur.id === c.id) tvStop();
@@ -584,6 +600,141 @@ function saveTv(c, on) {
 $('#bSave').onclick = () => P.cur && saveRadio(P.cur, true);
 $('#bDel').onclick = () => { if (P.cur && confirm(`¿Quitar "${P.cur.short}" de tu lista del celular?`)) saveRadio(P.cur, false); };
 $('#tvSave').onclick = () => T.cur && saveTv(T.cur, true);
+
+// ---------- 📤 Mandar a la PC (M.11) ----------
+// Cada cosa nueva se guarda como un archivito en la rama "pedidos" de tu página en GitHub (esa rama no se publica).
+// La PC la revisa cada 3 minutos y lo agrega a tus listas. La clave se pega una sola vez y queda solo en este celular.
+const GH = { key: LS.get('ghKey', ''), out: LS.get('outbox', []), st: LS.get('pcSt', {}), busy: false, err: '' };
+const ghRepo = () => { const h = location.hostname.toLowerCase(); return /^[\w-]+\.github\.io$/.test(h) ? { o: h.split('.')[0], r: h } : LS.get('ghRepo', null); };
+const pcKey = (kind, it) => kind[0] + ':' + (kind === 'radio' ? it.uuid || it.url : kind === 'tv' ? it.url : it.id + '|' + (it.cats || []).join(','));
+const pcStat = (kind, it) => GH.st[pcKey(kind, it)] || '';
+async function gh(method, path, body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch('https://api.github.com' + path, { method, signal: ctl.signal, cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + GH.key, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body: body ? JSON.stringify(body) : undefined });
+    let j = null; try { j = await r.json(); } catch { }
+    return { s: r.status, j };
+  } catch { return { s: 0, j: null }; } finally { clearTimeout(t); }
+}
+const ghErr = s => s === 0 ? 'Sin internet: se manda solo después.' : s === 401 ? 'La clave ya no sirve (venció o se borró). Crea una nueva.'
+  : s === 403 || s === 404 ? 'La clave no tiene permiso. Revisa que elegiste tu página y "Contents: Read and write".' : `GitHub respondió con un error (${s}). Se intenta de nuevo después.`;
+async function ghBranch(R) {          // crea la rama "pedidos" la primera vez
+  const base = `/repos/${R.o}/${R.r}`;
+  let x = await gh('GET', base + '/git/ref/heads/pedidos');
+  if (x.s === 200) return 200;
+  if (x.s !== 404) return x.s;
+  const repo = await gh('GET', base); if (repo.s !== 200) return repo.s;
+  const head = await gh('GET', `${base}/git/ref/heads/${repo.j.default_branch || 'main'}`); if (head.s !== 200) return head.s;
+  x = await gh('POST', base + '/git/refs', { ref: 'refs/heads/pedidos', sha: head.j.object.sha });
+  return x.s === 201 || x.s === 422 ? 200 : x.s;      // 422 = ya existía
+}
+const b64 = s => { const b = new TextEncoder().encode(s); let t = ''; for (const c of b) t += String.fromCharCode(c); return btoa(t); };
+function pcSend(kind, item) {
+  const k = pcKey(kind, item);
+  if (GH.st[k] === 'ok') return;
+  if (!GH.out.some(x => x.k === k)) GH.out.push({ k, kind, item, at: Date.now() });
+  GH.st[k] = 'wait'; LS.set('outbox', GH.out); LS.set('pcSt', GH.st);
+  pcFlush();
+}
+async function pcFlush() {
+  const R = ghRepo();
+  if (GH.busy || !GH.key || !R || !GH.out.length) { renderPc(); return; }
+  GH.busy = true; GH.err = ''; renderPc();
+  let made = false;
+  while (GH.out.length) {
+    const x = GH.out[0], name = `${x.at}-${Math.random().toString(36).slice(2, 8)}.json`;
+    const body = { message: `Desde el celular: ${x.kind} ${String(x.item.name || x.item.title || '').slice(0, 60)}`, branch: 'pedidos',
+      content: b64(JSON.stringify({ v: 1, kind: x.kind, at: x.at, item: x.item })) };
+    let r = await gh('PUT', `/repos/${R.o}/${R.r}/contents/pedidos/${name}`, body);
+    if ((r.s === 404 || r.s === 422) && !made) { made = true; const b = await ghBranch(R); if (b === 200) continue; r = { s: b }; }
+    if (r.s !== 201 && r.s !== 200) { GH.err = ghErr(r.s); break; }
+    GH.out.shift(); GH.st[x.k] = 'ok';
+    LS.set('outbox', GH.out); LS.set('pcSt', GH.st); LS.set('pcLast', Date.now());
+  }
+  GH.busy = false;
+  renderPc(); renderFind(); renderYt();
+}
+addEventListener('online', pcFlush);
+function renderPc() {
+  const c = $('#pcCard'); if (!c) return;
+  const R = ghRepo(), n = GH.out.length;
+  if (!R) { c.innerHTML = '<small>Esto funciona en la app instalada desde tu página (…github.io).</small>'; return; }
+  if (!GH.key) {
+    c.innerHTML = `<b>Clave para mandar</b><br><small>Se guarda solo en este celular.</small>
+      <input type="password" id="pcKeyIn" class="fin" placeholder="Pega aquí la clave (github_pat_…)" autocomplete="off" style="margin-top:8px">
+      <div class="pcrow"><button class="pill" id="pcHow">🔑 ¿Cómo la creo?</button><button class="pill go" id="pcSave">Guardar clave</button></div>
+      ${n ? `<br><small>📦 ${n} esperando para mandarse.</small>` : ''}`;
+    $('#pcHow').onclick = () => { $('#howRepo').textContent = R.r; $('#howDlg').hidden = false; };
+    $('#pcSave').onclick = pcSaveKey;
+    return;
+  }
+  const last = LS.get('pcLast', 0);
+  c.innerHTML = (GH.busy ? '<span class="warn">⏳ Mandando a la PC…</span>' : GH.err ? `<span class="warn">⚠ ${esc(GH.err)}</span>` : '<span class="ok">✓ Clave lista</span>')
+    + `<br><small>${n ? `📦 ${n} esperando para mandarse.` : 'Todo lo que guardaste ya se mandó.'}${last ? '<br>Último envío: ' + esc(fmtAt(last)) : ''}</small>`
+    + `<div class="pcrow">${n ? '<button class="pill go" id="pcRetry">📤 Mandar ahora</button>' : ''}<button class="pill" id="pcForget">Quitar clave</button></div>`;
+  if (n) $('#pcRetry').onclick = pcFlush;
+  $('#pcForget').onclick = () => { if (confirm('¿Quitar la clave de este celular? Lo nuevo ya no llegará solo a la PC.')) { GH.key = ''; LS.set('ghKey', ''); GH.err = ''; renderPc(); } };
+}
+async function pcSaveKey() {
+  const v = $('#pcKeyIn').value.trim(), R = ghRepo();
+  if (!/^(github_pat_[A-Za-z0-9_]{40,120}|ghp_[A-Za-z0-9]{30,60})$/.test(v)) { toast('Eso no parece una clave de GitHub. Debe empezar con <b>github_pat_</b>.', 'bad', 4500); return; }
+  const b = $('#pcSave'); b.disabled = true; b.textContent = 'Probando…';
+  const old = GH.key; GH.key = v;
+  const s = await ghBranch(R);
+  b.disabled = false; b.textContent = 'Guardar clave';
+  if (s !== 200) { GH.key = old; toast('⚠ ' + esc(ghErr(s)), 'bad', 6000); return; }
+  LS.set('ghKey', v); toast('✅ Clave guardada. Lo que agregues llegará solo a la PC.', '', 3500);
+  renderPc(); pcFlush();
+}
+$('#howOk').onclick = () => { $('#howDlg').hidden = true; };
+$('#howDlg').addEventListener('click', e => { if (e.target.id === 'howDlg') $('#howDlg').hidden = true; });
+
+// ➕ Agregar video de YouTube (pegando el enlace, o con "Compartir → DJ Lewis" desde la app de YouTube)
+const ytIdOf = s => { const m = String(s || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/) || String(s || '').trim().match(/^([\w-]{11})$/); return m ? m[1] : ''; };
+const YA = { id: '', title: '', artist: '', cat: '', seq: 0 };
+async function ytInfo(id) {
+  const u = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
+  for (const src of ['https://www.youtube.com/oembed?format=json&url=' + u, 'https://noembed.com/embed?url=' + u]) {
+    try { const r = await fetch(src); if (r.ok) { const j = await r.json(); if (j && j.title) return { title: j.title, artist: j.author_name || '' }; } } catch { }
+  }
+  return null;
+}
+function yaOpen(text) {
+  YA.id = ''; YA.title = ''; YA.artist = ''; YA.cat = Y.tab !== 'rec' && Y.tab !== 'top' ? Y.tab : '';
+  $('#yaUrl').value = text || ''; $('#yaInfo').innerHTML = '';
+  yaCats(); $('#yaDlg').hidden = false;
+  if (text) yaCheck(); else setTimeout(() => $('#yaUrl').focus(), 50);
+}
+function yaCats() {
+  $('#yaCats').innerHTML = [['', 'Ninguna'], ...YTD.cats.map(c => [c.id, c.name])].map(([k, t]) => `<button type="button" data-ya="${esc(k)}" class="${YA.cat === k ? 'on' : ''}">${esc(t)}</button>`).join('');
+}
+async function yaCheck() {
+  const id = ytIdOf($('#yaUrl').value), seq = ++YA.seq;
+  YA.id = id; YA.title = '';
+  if (!id) { $('#yaInfo').innerHTML = $('#yaUrl').value.trim() ? '<span class="mutl">⚠ No reconozco ese enlace de YouTube.</span>' : ''; return; }
+  $('#yaInfo').innerHTML = `<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt=""><span class="mutl">Buscando el nombre…</span>`;
+  const inf = await ytInfo(id); if (seq !== YA.seq) return;
+  YA.title = inf ? inf.title : ''; YA.artist = inf ? inf.artist : '';
+  $('#yaInfo').innerHTML = `<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt=""><span><b>${esc(YA.title || 'Video de YouTube')}</b><br><span class="mutl">${esc(YA.artist)}</span></span>`;
+}
+$('#ytAdd').onclick = () => yaOpen('');
+$('#yaUrl').addEventListener('input', () => { clearTimeout(YA.t); YA.t = setTimeout(yaCheck, 300); });
+$('#yaCats').addEventListener('click', e => { const b = e.target.closest('[data-ya]'); if (b) { YA.cat = b.dataset.ya; yaCats(); } });
+$('#yaNo').onclick = () => { $('#yaDlg').hidden = true; };
+$('#yaGo').onclick = async () => {
+  if (!YA.id) { toast('Pega primero un enlace de YouTube.', 'bad'); return; }
+  if (!YA.title) { const inf = await ytInfo(YA.id); if (inf) { YA.title = inf.title; YA.artist = inf.artist; } }
+  const v = { id: YA.id, title: YA.title || 'Video de YouTube', artist: YA.artist, cats: YA.cat ? [YA.cat] : [] };
+  const had = YTD.videos.find(x => x.id === v.id);
+  if (had && !had.mine && (!YA.cat || (had.cats || []).includes(YA.cat))) { $('#yaDlg').hidden = true; toast('Ese video ya está en tu lista.', '', 2500); return; }
+  MYV = MYV.filter(x => x.id !== v.id); MYV.unshift({ ...v, at: Date.now() }); LS.set('myV', MYV);
+  pcSend('yt', v);
+  $('#yaDlg').hidden = true;
+  await loadYt(true); renderYt(); setCount();
+  toast(GH.key ? '➕ Video agregado y mandado a la PC.' : '➕ Video agregado en el celular.<br><small>Para que llegue a la PC, pon la clave en 🔄 Pasar.</small>', '', 3500);
+};
 
 const F = { kind: 'radio', scope: LS.get('fScope', 'PE'), cat: '', res: [], seq: 0, q: '' };
 const RD_GEN = ['Cumbia', 'Salsa', 'Rock', 'Baladas', 'Huayno', 'Romántica', 'Noticias', 'Reggaetón'];
@@ -689,6 +840,7 @@ async function find() {
   }
   renderFind();
 }
+const pcTag = (kind, it) => { const s = pcStat(kind, it); return s === 'ok' ? '<span class="pcst ok">✓ Enviada a la PC</span> · ' : s === 'wait' ? '<span class="pcst wait">⏳ Por mandar a la PC</span> · ' : ''; };
 function renderFind() {
   if (!F.res) return;
   const n = F.res.length, radio = F.kind === 'radio';
@@ -699,14 +851,14 @@ function renderFind() {
     if (radio) {
       const playing = P.cur && (P.cur.uuid === r.uuid) && (P.state === 'live' || P.state === 'wait'), sv = isSavedR(r);
       const sub = [r.state || r.country, r.kbps ? r.kbps + ' kbps' : '', rdFreq(r)].filter(Boolean).join(' · ');
-      return `<div class="res">${artHtml({ ...r, short: rdShort(r.name) })}<span class="ct"><b>${esc(r.name)}</b><small>${esc(sub)}</small></span>
+      return `<div class="res">${artHtml({ ...r, short: rdShort(r.name) })}<span class="ct"><b>${esc(r.name)}</b><small>${pcTag('radio', { uuid: r.uuid, url: r.url })}${esc(sub)}</small></span>
         <button class="rb${playing ? ' pl' : ''}" data-fi="${i}" data-fa="play" aria-label="Escuchar">${playing ? '⏸' : '▶'}</button>
         <button class="rb${sv ? ' sv' : ''}" data-fi="${i}" data-fa="save" aria-label="${sv ? 'Guardada' : 'Guardar'}">${sv ? '✓' : '☆'}</button></div>`;
     }
     const sv = isSavedT(r), app = /^https:/i.test(r.url);
     const sub = [r.cat, r.q ? (r.q >= 720 ? 'HD' : 'SD') : '', r.off ? 'no siempre al aire' : ''].filter(Boolean).join(' · ');
     const art = `<span class="art" style="--h:${hue(r.name)}">${esc(initials(r.name))}${r.logo ? `<img src="${esc(r.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
-    return `<div class="res tv">${art}<span class="ct"><b>${esc(r.name)}</b><small>${esc(sub)}</small></span>${app ? '<span class="tag in">Aquí</span>' : '<span class="tag vlc">VLC</span>'}
+    return `<div class="res tv">${art}<span class="ct"><b>${esc(r.name)}</b><small>${pcTag('tv', r)}${esc(sub)}</small></span>${app ? '<span class="tag in">Aquí</span>' : '<span class="tag vlc">VLC</span>'}
       <button class="rb" data-fi="${i}" data-fa="play" aria-label="Ver">▶</button>
       <button class="rb${sv ? ' sv' : ''}" data-fi="${i}" data-fa="save" aria-label="${sv ? 'Guardado' : 'Guardar'}">${sv ? '✓' : '☆'}</button></div>`;
   }).join('');
@@ -740,10 +892,177 @@ $('#fList').addEventListener('click', e => {
 au.addEventListener('playing', () => { if (F.kind === 'radio' && F.res.length) renderFind(); });
 au.addEventListener('pause', () => { if (F.kind === 'radio' && F.res.length) renderFind(); });
 
-// ---------- logo animado: cuando suena algo (radio, TV o YouTube), el aro gira más rápido y brilla ----------
+// ---------- 🎵 Mi música (M.10): canciones guardadas en el celular ----------
+// El navegador no deja leer carpetas solo: la persona elige la carpeta (o las canciones) y se reproducen desde el celular, sin subir nada.
+const mu = $('#mu');
+const MU_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|wma|amr)$/i;
+const M = { songs: [], cur: null, active: false, tab: 'all', rnd: LS.get('muRnd', false), url: '', q: '', queue: [], hist: [], errs: 0, seekTo: 0, saveT: 0 };
+const MST = LS.get('muSt', {});            // nombre del archivo → [veces, última vez]
+const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function muParse(f) {
+  const base = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/^\d{1,3}\s*[-.)]\s*/, '').replace(/\s+/g, ' ').trim() || f.name;
+  const parts = (f.webkitRelativePath || '').split('/'), folder = parts.length > 1 ? parts[parts.length - 2] : '';
+  const m = base.split(/\s+[-–]\s+/);
+  return m.length > 1 ? { title: m.slice(1).join(' - '), artist: m[0], folder } : { title: base, artist: '', folder };
+}
+function muAdd(files, replace) {
+  const L = [...files].filter(f => MU_EXT.test(f.name) || /^audio\//.test(f.type));
+  if (!L.length) { toast('No encontré canciones en lo que elegiste.', 'bad'); return; }
+  if (replace) M.songs = M.songs.filter(s => M.cur && s === M.cur);     // la que suena sigue sonando
+  const seen = new Set(M.songs.map(s => s.key));
+  let n = 0;
+  for (const f of L) {
+    const key = f.name + '|' + f.size; if (seen.has(key)) continue;
+    seen.add(key); M.songs.push({ key, name: f.name, file: f, ...muParse(f) }); n++;
+  }
+  M.songs.sort((a, b) => (a.artist + a.title).localeCompare(b.artist + b.title, 'es'));
+  if (M.tab.startsWith('f:') && !M.songs.some(s => 'f:' + s.folder === M.tab)) M.tab = 'all';
+  toast(`🎵 ${n === 1 ? '1 canción lista' : n + ' canciones listas'}.`, '', 2500);
+  muResumeOffer(); renderMu(); setCount();
+}
+$('#muDir').onclick = () => $('#muInDir').click();
+$('#muFiles').onclick = () => $('#muInFiles').click();
+$('#muInDir').addEventListener('change', e => { if (e.target.files.length) muAdd(e.target.files, true); e.target.value = ''; });
+$('#muInFiles').addEventListener('change', e => { if (e.target.files.length) muAdd(e.target.files, false); e.target.value = ''; });
+
+const muSt = (s, i) => (MST[s.name] || [0, 0])[i] || 0;      // 0 = veces, 1 = última vez
+function muShown() {
+  const q = norm(M.q);
+  let L = M.songs.filter(s => !q || norm(s.title + ' ' + s.artist + ' ' + s.folder).includes(q));
+  if (M.tab === 'top') L = L.filter(s => muSt(s, 0)).sort((a, b) => muSt(b, 0) - muSt(a, 0) || muSt(b, 1) - muSt(a, 1));
+  else if (M.tab === 'rec') L = L.filter(s => muSt(s, 1)).sort((a, b) => muSt(b, 1) - muSt(a, 1));
+  else if (M.tab.startsWith('f:')) L = L.filter(s => 'f:' + s.folder === M.tab);
+  return L;
+}
+function renderMu() {
+  const has = M.songs.length > 0;
+  $('#muSbox').hidden = !has; $('#muEmpty').hidden = has;
+  const folders = [...new Set(M.songs.map(s => s.folder).filter(Boolean))];
+  const tabs = [['all', 'Todas'], ['top', 'Más escuchadas'], ['rec', 'Recientes'], ...(folders.length > 1 ? folders.map(f => ['f:' + f, '📁 ' + f]) : [])];
+  $('#muChips').innerHTML = has ? tabs.map(([k, t]) => `<button type="button" data-mc="${esc(k)}" class="${M.tab === k ? 'on' : ''}">${esc(t)}</button>`).join('') : '';
+  const L = muShown(), playing = M.active && !mu.paused;
+  $('#muList').innerHTML = L.map(s => {
+    const on = M.cur === s;
+    return `<button class="ch mu${on ? ' on' : ''}" data-mk="${esc(s.key)}"><span class="art" style="--h:${hue(s.artist || s.title)}">${on ? '' : '🎵'}${on && playing ? '<span class="eq"><i></i><i></i><i></i></span>' : on ? '⏸' : ''}</span>
+      <span class="ct"><b>${esc(s.title)}</b><small>${esc([s.artist, muSt(s, 0) ? `${muSt(s, 0)} ${muSt(s, 0) > 1 ? 'veces' : 'vez'}` : ''].filter(Boolean).join(' · ') || s.folder || ' ')}</small></span></button>`;
+  }).join('') || (has ? `<div class="empty">${M.q ? 'Ninguna canción con ese nombre.' : M.tab === 'top' || M.tab === 'rec' ? 'Todavía no escuchaste canciones aquí.' : 'No hay canciones.'}</div>` : '');
+}
+$('#muChips').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) { M.tab = b.dataset.mc; renderMu(); } });
+$('#muQ').addEventListener('input', e => { M.q = e.target.value.trim(); renderMu(); });
+$('#muList').addEventListener('click', e => {
+  const b = e.target.closest('[data-mk]'); if (!b) return;
+  const s = M.songs.find(x => x.key === b.dataset.mk); if (!s) return;
+  if (M.cur === s && M.active) { muToggle(); return; }
+  M.queue = muShown(); M.hist = []; muPlay(s);
+});
+
+// las otras fuentes (radio, TV, YouTube) llaman a esto para que no suenen dos cosas a la vez
+function muOff() {
+  if (!M.active) return;
+  M.active = false; mu.pause(); document.body.classList.remove('mu-on'); muPaint();
+}
+function muPlay(s, at) {
+  if (!s) return;
+  if (P.state === 'live' || P.state === 'wait') toggle();      // pausa la radio
+  if (T.cur) tvStop();
+  if (Y.cur) ytStop();
+  M.active = true; document.body.classList.add('mu-on');
+  if (M.cur !== s) {
+    if (M.url) URL.revokeObjectURL(M.url);
+    M.cur = s; M.url = URL.createObjectURL(s.file); mu.src = M.url;
+    M.seekTo = at || 0;
+    const st = MST[s.name] || [0, 0]; st[0]++; st[1] = Date.now(); MST[s.name] = st; LS.set('muSt', MST);
+    M.hist.push(s.key); if (M.hist.length > 200) M.hist.shift();
+  }
+  if (!M.queue.includes(s)) M.queue = muShown().includes(s) ? muShown() : M.songs.slice();
+  LS.set('muLast', { name: s.name, t: at || mu.currentTime || 0 });
+  $('#muResume').hidden = true;
+  mu.play().catch(e => { if (e && e.name === 'NotAllowedError') muPaint(); });
+  muMeta(); muPaint(); renderMu();
+}
+function muToggle() {
+  if (!M.cur) return;
+  if (M.active && !mu.paused) mu.pause(); else muPlay(M.cur);
+}
+function muStep(d) {
+  const Q = (M.queue.length ? M.queue : M.songs).filter(s => M.songs.includes(s)); if (!Q.length) return;
+  if (d < 0 && mu.currentTime > 4) { mu.currentTime = 0; return; }         // "anterior" a los 4 s: vuelve al inicio
+  let next;
+  if (M.rnd && Q.length > 1) {
+    const recent = new Set(M.hist.slice(-Math.min(Q.length - 1, 30)));
+    const pool = Q.filter(s => s !== M.cur && !recent.has(s.key));
+    const P2 = pool.length ? pool : Q.filter(s => s !== M.cur);
+    next = P2[Math.floor(Math.random() * P2.length)];
+  } else {
+    const i = Q.indexOf(M.cur); next = Q[(i + d + Q.length) % Q.length];
+  }
+  muPlay(next);
+}
+function muStop() {
+  M.active = false; mu.pause(); mu.currentTime = 0;
+  document.body.classList.remove('mu-on'); muPaint(); renderMu();
+}
+mu.addEventListener('loadedmetadata', () => { if (M.seekTo) { try { mu.currentTime = M.seekTo; } catch { } M.seekTo = 0; } muPaint(); });
+mu.addEventListener('playing', () => { M.errs = 0; muPaint(); renderMu(); });
+mu.addEventListener('pause', () => { muPaint(); renderMu(); });
+mu.addEventListener('ended', () => muStep(1));
+mu.addEventListener('error', () => {
+  if (!M.cur || !mu.getAttribute('src')) return;
+  M.errs++;
+  toast(`<b>${esc(M.cur.title)}</b> no se puede reproducir en el celular.${M.errs < 4 ? '<br><small>Paso a la siguiente.</small>' : ''}`, 'bad', 4000);
+  if (M.errs < 4) setTimeout(() => muStep(1), 1200); else muStop();
+});
+mu.addEventListener('timeupdate', () => {
+  if (!M.dragging) { $('#muSeek').value = mu.duration ? Math.round(mu.currentTime / mu.duration * 1000) : 0; $('#muCur').textContent = fmtT(mu.currentTime); }
+  if (Date.now() - M.saveT > 5000 && M.cur) { M.saveT = Date.now(); LS.set('muLast', { name: M.cur.name, t: mu.currentTime }); }
+});
+$('#muSeek').addEventListener('input', e => { M.dragging = true; if (mu.duration) $('#muCur').textContent = fmtT(e.target.value / 1000 * mu.duration); });
+$('#muSeek').addEventListener('change', e => { M.dragging = false; if (mu.duration) mu.currentTime = e.target.value / 1000 * mu.duration; });
+function muPaint() {
+  const s = M.cur, on = M.active && !mu.paused;
+  $('#muBox').hidden = !s;
+  $('#muMini').hidden = !(s && M.active);
+  if (s) {
+    $('#muName').textContent = s.title; $('#muMiniName').textContent = s.title;
+    $('#muSub').textContent = [s.artist, s.folder && s.folder !== s.artist ? '📁 ' + s.folder : ''].filter(Boolean).join(' · ') || 'En tu celular';
+    $('#muMiniSt').textContent = on ? '🎵 Sonando' + (s.artist ? ' · ' + s.artist : '') : 'En pausa · toca ▶';
+    $('#muDur').textContent = fmtT(mu.duration);
+    $('#muPlay').textContent = on ? '⏸' : '▶'; $('#muMiniPlay').textContent = on ? '⏸' : '▶';
+  }
+  $('#muRnd').classList.toggle('on', M.rnd);
+  if (M.active && 'mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
+}
+function muMeta() {
+  if (!('mediaSession' in navigator) || !M.cur) return;
+  navigator.mediaSession.metadata = new MediaMetadata({ title: M.cur.title, artist: M.cur.artist || 'Mi música', album: 'DJ Lewis',
+    artwork: [{ src: new URL('img/dj-lewis.png', location.href).href, sizes: '256x256', type: 'image/png' }] });
+}
+// "Seguir escuchando": al volver a elegir la carpeta, ofrece la canción donde te quedaste
+function muResumeOffer() {
+  const last = LS.get('muLast', null), b = $('#muResume');
+  const s = last && !M.cur && M.songs.find(x => x.name === last.name);
+  b.hidden = !s;
+  if (s) { b.textContent = `▶ Seguir con "${s.title}"${last.t > 5 ? ' (' + fmtT(last.t) + ')' : ''}`; b.onclick = () => { M.queue = muShown(); muPlay(s, last.t > 5 ? last.t : 0); }; }
+}
+$('#muPlay').onclick = muToggle;
+$('#muPrev').onclick = () => muStep(-1);
+$('#muNext').onclick = () => muStep(1);
+$('#muClose').onclick = muStop;
+$('#muRnd').onclick = () => { M.rnd = !M.rnd; LS.set('muRnd', M.rnd); muPaint(); toast(M.rnd ? '🔀 Aleatorio: activado.' : '🔀 Aleatorio: desactivado (en orden).', '', 2000); };
+$('#muMiniPlay').onclick = e => { e.stopPropagation(); muToggle(); };
+$('#muMiniNext').onclick = e => { e.stopPropagation(); muStep(1); };
+$('#muMini').addEventListener('click', () => document.querySelector('.tabs [data-p=pgMu]').click());
+if ('mediaSession' in navigator) {        // controles de la notificación cuando suena Mi música
+  const ms = navigator.mediaSession, H = (a, f) => { try { ms.setActionHandler(a, f); } catch { } };
+  const wrap = a => { const old = MS_H[a]; H(a, d => { if (M.active) { ({ play: () => muPlay(M.cur), pause: () => mu.pause(), stop: muStop, previoustrack: () => muStep(-1), nexttrack: () => muStep(1) })[a](); } else if (old) old(d); }); };
+  ['play', 'pause', 'stop', 'previoustrack', 'nexttrack'].forEach(wrap);
+  H('seekto', d => { if (M.active && d && d.seekTime != null) mu.currentTime = d.seekTime; });
+}
+
+// ---------- logo animado: cuando suena algo (radio, TV, YouTube o Mi música), el aro gira más rápido y brilla ----------
 setInterval(() => {
   let yt = false; try { yt = !!(Y.cur && Y.player && Y.player.getPlayerState && Y.player.getPlayerState() === 1); } catch { }
-  document.body.classList.toggle('dj-on', P.state === 'live' || T.state === 'live' || yt);
+  document.body.classList.toggle('dj-on', P.state === 'live' || T.state === 'live' || yt || (M.active && !mu.paused));
 }, 1000);
 
 // ---------- botón Menú (en lugar de la barra de abajo) ----------
@@ -761,7 +1080,7 @@ document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () =>
   document.querySelectorAll('.tabs button[data-p]').forEach(x => x.classList.toggle('on', x === b));
   menuOpen(false);
   const ico = b.querySelector('.ico'); $('#menuIco').className = ico.className; $('#menuIco').textContent = ico.textContent;   // el botón Menú muestra dónde estás
-  document.body.classList.toggle('no-mini', b.dataset.p === 'pgYt');      // en YouTube no se muestra la radio pegada abajo
+  document.body.classList.toggle('no-mini', b.dataset.p === 'pgYt' || b.dataset.p === 'pgMu');      // en YouTube y Mi música no se muestra la barrita pegada abajo
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
   if (b.dataset.p === 'pgSearch' && !F.started) { F.started = true; renderChips(); find(); }
   if (b.dataset.p === 'pgYt' && YTD.videos.length) ytWarm().catch(() => { });     // prepara el reproductor mientras eliges
@@ -821,7 +1140,14 @@ $('#wlLast').onclick = () => { const r = RADIOS.find(x => x.id === LS.get('last'
   const tab = new URLSearchParams(location.search).get('tab');          // accesos directos del ícono (mantener presionado)
   if (tab === 'tv') document.querySelector('.tabs [data-p=pgTv]').click();
   if (tab === 'yt') document.querySelector('.tabs [data-p=pgYt]').click();
-  if (!tab) wlShow();                                   // con acceso directo, entra sin portada
+  if (tab === 'mu') document.querySelector('.tabs [data-p=pgMu]').click();
+  const qs = new URLSearchParams(location.search), shared = [qs.get('url'), qs.get('text'), qs.get('title')].filter(Boolean).join(' ');
+  if (shared && ytIdOf(shared)) {                       // "Compartir → DJ Lewis" desde la app de YouTube
+    history.replaceState(null, '', location.pathname);
+    document.querySelector('.tabs [data-p=pgYt]').click();
+    yaOpen((shared.match(/https?:\/\/\S+/) || [shared])[0]);
+  } else if (!tab) wlShow();                            // con acceso directo, entra sin portada
+  renderPc(); pcFlush();                                // lo que quedó esperando sin internet, se manda ahora
   SYNC.last = Date.now();
   await syncData(false);                                // …y luego lo último que mandó la PC
   SYNC.ready = true; renderList(); renderTv(); renderYt(); wlStats();
