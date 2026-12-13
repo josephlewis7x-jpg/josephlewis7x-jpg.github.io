@@ -305,8 +305,9 @@ if ('mediaSession' in navigator) {
 // ---------- TV (M.2) ----------
 // Los canales con enlace "https" se ven aquí. Los "http" el celular los bloquea dentro de una app publicada: se abren en VLC.
 let CHANNELS = [];
-const TV_VLC = new Set(LS.get('tvVlc', []));   // canales https que fallaron aquí: se abren en VLC
-const inApp = c => /^https:/i.test(c.url) && !TV_VLC.has(c.id);
+// (12/12) ya no se recuerda "este canal falló → VLC" ni "sí a VLC para siempre": se borra lo guardado antes
+try { localStorage.removeItem('djm.tvVlc'); localStorage.removeItem('djm.vlcOk'); } catch { }
+const inApp = c => /^https:/i.test(c.url);
 async function loadTv(cacheOnly) {
   let d = null;
   if (!cacheOnly) try { const r = await fetch('datos/tv.json', { cache: 'no-cache' }); if (r.ok) d = await r.json(); } catch { }
@@ -413,8 +414,7 @@ function tvFail() {
   if (vhls) { vhls.destroy(); vhls = null; }
   vid.removeAttribute('src'); vid.load();
   tvSt('err');
-  if (CHANNELS.some(c => c.id === T.cur.id)) { TV_VLC.add(T.cur.id); LS.set('tvVlc', [...TV_VLC]); renderTv(); }   // la próxima vez, directo a VLC
-  toast(`<b>${esc(tvShort(T.cur.name))}</b> no se pudo ver aquí.<br><small>Toca "Abrir en VLC". Desde ahora este canal se abrirá en VLC.</small>`, 'bad', 6000);
+  toast(`<b>${esc(tvShort(T.cur.name))}</b> no responde ahora.<br><small>Tócalo otra vez en un rato. Si sigue sin verse, puedes usar "Abrir en VLC".</small>`, 'bad', 6000);
 }
 function tvStop() {
   clearTimeout(T.waitT);
@@ -444,8 +444,7 @@ function vlcLink(c) {
 }
 let vlcPending = null;
 function askVlc(c) {
-  if (!LS.get('vlcOk', false)) { vlcPending = c; $('#vlcDlg').hidden = false; return; }
-  openVlc(c);
+  vlcPending = c; $('#vlcDlg').hidden = false;      // siempre pregunta antes de salir de la app
 }
 function openVlc(c) {
   if (!/Android/i.test(navigator.userAgent)) { toast('Abrir en VLC funciona en el celular Android.', 'bad'); return; }
@@ -454,7 +453,7 @@ function openVlc(c) {
   location.href = vlcLink(c);
 }
 $('#vlcNo').onclick = () => { $('#vlcDlg').hidden = true; vlcPending = null; };
-$('#vlcGo').onclick = () => { $('#vlcDlg').hidden = true; LS.set('vlcOk', true); if (vlcPending) openVlc(vlcPending); vlcPending = null; };
+$('#vlcGo').onclick = () => { $('#vlcDlg').hidden = true; if (vlcPending) openVlc(vlcPending); vlcPending = null; };
 
 // ---------- YouTube (M.7): tus videos guardados en la PC (solo los enlaces) ----------
 let YTD = { cats: [], videos: [], stats: {} };
@@ -1206,7 +1205,7 @@ $('#wlLast').onclick = () => { const r = RADIOS.find(x => x.id === LS.get('last'
 const BOOT_AT = performance.now();
 function bootDone() {
   const b = $('#boot'); if (!b || b.classList.contains('out')) return;
-  setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); }, Math.max(0, 700 - (performance.now() - BOOT_AT)));   // se ve al menos un momento
+  setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); }, Math.max(0, 5000 - (performance.now() - BOOT_AT)));   // se ve al menos un momento
 }
 setTimeout(bootDone, 8000);       // por si algo tarda demasiado
 
