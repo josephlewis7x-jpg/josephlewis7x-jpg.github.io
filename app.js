@@ -63,7 +63,11 @@ async function loadData(cacheOnly) {
   const have = new Set(pc.flatMap(r => [r.uuid, r.orig].filter(Boolean)));
   SYNC.pcR = pc.length;
   RADIOS = [...pc, ...MYR.filter(r => !have.has(r.uuid) && !have.has(r.url)).map(r => ({ ...prepR(r), mine: true }))];   // + las guardadas en el celular
-  $('#count').textContent = RADIOS.length ? `● ${RADIOS.length} radios` : '';
+  setCount();
+}
+function setCount() {      // el contador de arriba, según la pestaña abierta
+  const p = (document.querySelector('.tabs button.on') || {}).dataset || {}, n = (k, a, b) => k ? `● ${k} ${k > 1 ? b : a}` : '';
+  $('#count').textContent = p.p === 'pgTv' ? n(CHANNELS.length, 'canal', 'canales') : p.p === 'pgYt' ? n(YTD.videos.length, 'video', 'videos') : n(RADIOS.length, 'radio', 'radios');
 }
 const ordered = () => [...RADIOS.filter(r => FAV.has(r.id)), ...RADIOS.filter(r => !FAV.has(r.id))];
 
@@ -112,6 +116,7 @@ function setState(s) { P.state = s; paint(); }
 function play(r, fresh) {
   if (!r) return;
   if (T.cur) tvStop();       // la radio cierra la TV
+  if (Y.cur) ytStop();       // y YouTube
   const same = P.cur && P.cur.id === r.id;
   P.cur = r; LS.set('last', r.id);
   if (!same) P.renewed = false;
@@ -313,20 +318,20 @@ async function loadTv(cacheOnly) {
 // ---------- Pasar tu lista (M.4): la PC la envía a internet con "📲 Enviar al celular" ----------
 const fmtAt = ms => ms ? new Date(ms).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 function renderSync() {
-  const at = Math.max(SYNC.at, SYNC.tvAt);
+  const at = Math.max(SYNC.at, SYNC.tvAt, SYNC.ytAt || 0);
   $('#syncCard').innerHTML = (SYNC.net ? '<span class="ok">✓ Al día</span>' : '<span class="warn">⚠ Sin internet: usando la lista guardada</span>') +
-    `<br><small>Lista de la PC del ${esc(fmtAt(at))}<br>${SYNC.pcR || 0} radios · ${SYNC.pcT || 0} canales</small>` +
+    `<br><small>Lista de la PC del ${esc(fmtAt(at))}<br>${SYNC.pcR || 0} radios · ${SYNC.pcT || 0} canales · ${YTD.videos.length} videos</small>` +
     (RADIOS.length - (SYNC.pcR || 0) + CHANNELS.length - (SYNC.pcT || 0) > 0
       ? `<br><small>📱 Guardados solo en el celular: ${RADIOS.length - (SYNC.pcR || 0)} radios · ${CHANNELS.length - (SYNC.pcT || 0)} canales</small>` : '');
 }
 async function syncData(manual) {
   const ids = l => new Set(l.map(x => x.id));
-  const r0 = ids(RADIOS), t0 = ids(CHANNELS), at0 = Math.max(SYNC.at, SYNC.tvAt);
+  const r0 = ids(RADIOS), t0 = ids(CHANNELS), y0 = ids(YTD.videos), at0 = Math.max(SYNC.at, SYNC.tvAt, SYNC.ytAt || 0);
   if (manual) { $('#syncNow').disabled = true; $('#syncNow').textContent = '🔄 Buscando…'; }
-  await Promise.all([loadData(), loadTv()]);
+  await Promise.all([loadData(), loadTv(), loadYt()]);
   if (manual) { $('#syncNow').disabled = false; $('#syncNow').textContent = '🔄 Buscar cambios ahora'; }
-  renderList(); renderTv(); renderSync();
-  const at = Math.max(SYNC.at, SYNC.tvAt);
+  renderList(); renderTv(); renderYt(); renderSync(); setCount();
+  const at = Math.max(SYNC.at, SYNC.tvAt, SYNC.ytAt || 0);
   if (!SYNC.net) { if (manual) toast('Sin internet. Se usa la lista guardada.', 'bad'); return; }
   if (at0 && at > at0) {
     const parts = [], n = l => l.length;
@@ -336,6 +341,9 @@ async function syncData(manual) {
     if (n(rDel)) parts.push(`−${n(rDel)} radio${n(rDel) > 1 ? 's' : ''}`);
     if (n(tAdd)) parts.push(`+${n(tAdd)} canal${n(tAdd) > 1 ? 'es' : ''}`);
     if (n(tDel)) parts.push(`−${n(tDel)} canal${n(tDel) > 1 ? 'es' : ''}`);
+    const yAdd = YTD.videos.filter(x => !y0.has(x.id)), yDel = [...y0].filter(id => !YTD.videos.some(x => x.id === id));
+    if (n(yAdd)) parts.push(`+${n(yAdd)} video${n(yAdd) > 1 ? 's' : ''}`);
+    if (n(yDel)) parts.push(`−${n(yDel)} video${n(yDel) > 1 ? 's' : ''}`);
     toast(`🔄 Tu lista se actualizó desde la PC${parts.length ? ': ' + parts.join(', ') : ''}.`, '', 4500);
   } else if (manual) toast('✓ Ya tienes lo último de la PC.', '', 2500);
 }
@@ -374,6 +382,7 @@ function tvSt(s) {
 }
 function tvPlay(c) {
   if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio
+  if (Y.cur) ytStop();
   T.cur = c;
   $('#tvBox').hidden = false; $('#tvName').textContent = tvShort(c.name);
   $('#tvSave').hidden = isSavedT(c);
@@ -443,6 +452,99 @@ function openVlc(c) {
 }
 $('#vlcNo').onclick = () => { $('#vlcDlg').hidden = true; vlcPending = null; };
 $('#vlcGo').onclick = () => { $('#vlcDlg').hidden = true; LS.set('vlcOk', true); if (vlcPending) openVlc(vlcPending); vlcPending = null; };
+
+// ---------- YouTube (M.7): tus videos guardados en la PC (solo los enlaces) ----------
+let YTD = { cats: [], videos: [], stats: {} };
+const Y = { cur: null, tab: LS.get('ytTab', 'rec'), queue: [], player: null, api: null };
+async function loadYt(cacheOnly) {
+  let d = null;
+  if (!cacheOnly) try { const r = await fetch('datos/youtube.json', { cache: 'no-cache' }); if (r.ok) d = await r.json(); } catch { }
+  if (d && Array.isArray(d.videos)) LS.set('yt', d); else d = LS.get('yt', null) || { videos: [], cats: [] };
+  SYNC.ytAt = d.at || 0;
+  YTD = { cats: d.cats || [], videos: (d.videos || []).filter(v => v && /^[\w-]{11}$/.test(v.id)), stats: d.stats || {} };
+  if (Y.tab !== 'rec' && Y.tab !== 'top' && !YTD.cats.some(c => c.id === Y.tab)) Y.tab = 'rec';
+}
+const ytSt = (v, i) => (YTD.stats[v.id] || [0, 0, 0])[i] || 0;   // 0 = primera vez, 1 = última vez, 2 = veces
+const fmtDur = s => s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+function ytShown() {
+  const L = YTD.videos.slice();
+  if (Y.tab === 'rec') return L.sort((a, b) => Math.max(ytSt(b, 1), ytSt(b, 0)) - Math.max(ytSt(a, 1), ytSt(a, 0)));
+  if (Y.tab === 'top') return L.sort((a, b) => ytSt(b, 2) - ytSt(a, 2) || ytSt(b, 1) - ytSt(a, 1));
+  return L.filter(v => (v.cats || []).includes(Y.tab));
+}
+function renderYt() {
+  const tabs = [['rec', 'Recientes'], ['top', 'Más escuchadas'], ...YTD.cats.map(c => [c.id, c.name])];
+  $('#ytChips').innerHTML = YTD.videos.length ? tabs.map(([k, t]) => `<button type="button" data-yc="${esc(k)}" class="${Y.tab === k ? 'on' : ''}">${esc(t)}</button>`).join('') : '';
+  const L = ytShown();
+  $('#ytList').innerHTML = L.map(v => {
+    const on = Y.cur && Y.cur.id === v.id;
+    return `<button class="ch yt${on ? ' on' : ''}" data-yt="${esc(v.id)}"><span class="art" style="--h:${hue(v.title)}">${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ''}<img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
+      <span class="ct"><b>${esc(v.title || 'Video')}</b><small>${esc(v.artist || '')}</small></span></button>`;
+  }).join('') || (YTD.videos.length ? '<div class="empty">Esta pestaña no tiene videos.</div>' : '');
+  $('#ytEmpty').hidden = !!YTD.videos.length || !SYNC.ready;
+}
+$('#ytChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-yc]'); if (!b) return;
+  Y.tab = b.dataset.yc; LS.set('ytTab', Y.tab); renderYt();
+});
+$('#ytList').addEventListener('click', e => {
+  const b = e.target.closest('[data-yt]'); if (!b) return;
+  Y.queue = ytShown().map(v => v.id);
+  const v = YTD.videos.find(x => x.id === b.dataset.yt); if (v) ytPlay(v);
+});
+function ytApi() {
+  if (Y.api) return Y.api;
+  return Y.api = new Promise((ok, no) => {
+    if (window.YT && window.YT.Player) return ok(window.YT);
+    window.onYouTubeIframeAPIReady = () => ok(window.YT);
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { Y.api = null; no(new Error('yt')); };
+    document.head.appendChild(s);
+  });
+}
+async function ytPlay(v) {
+  if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio
+  if (T.cur) tvStop();
+  Y.cur = v;
+  if (!Y.queue.includes(v.id)) Y.queue = ytShown().map(x => x.id);
+  $('#ytBox').hidden = false; $('#ytName').textContent = v.title + (v.artist ? ' · ' + v.artist : '');
+  renderYt(); window.scrollTo(0, 0);
+  let api;
+  try { api = await ytApi(); } catch { toast('⚠ No se pudo abrir YouTube. ¿Hay internet?', 'bad'); return; }
+  if (Y.cur !== v) return;
+  if (Y.player && Y.player.loadVideoById) { Y.player.loadVideoById(v.id); return; }
+  Y.player = new api.Player('ytPlayer', {
+    videoId: v.id, width: '100%', height: '100%',
+    playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+    events: {
+      onReady: e => e.target.playVideo(),
+      onStateChange: e => { if (e.data === 0) ytStep(1); },       // terminó: sigue el siguiente
+      onError: e => {
+        if (!Y.cur) return;
+        const why = e.data === 101 || e.data === 150 ? 'no deja verse fuera de YouTube' : 'no está disponible';
+        toast(`<b>${esc(Y.cur.title)}</b> ${why}.<br><small>Toca "Abrir en YouTube" o "Siguiente".</small>`, 'bad', 6000);
+      }
+    }
+  });
+}
+function ytStep(d) {
+  if (!Y.cur || !Y.queue.length) return;
+  const i = Y.queue.indexOf(Y.cur.id), id = Y.queue[(i + d + Y.queue.length) % Y.queue.length];
+  const v = YTD.videos.find(x => x.id === id); if (v) ytPlay(v);
+}
+function ytStop() {
+  Y.cur = null;
+  try { if (Y.player && Y.player.stopVideo) Y.player.stopVideo(); } catch { }
+  $('#ytBox').hidden = true; renderYt();
+}
+$('#ytPrev').onclick = () => ytStep(-1);
+$('#ytNext').onclick = () => ytStep(1);
+$('#ytStop').onclick = ytStop;
+$('#ytOpen').onclick = () => {
+  if (!Y.cur) return;
+  try { if (Y.player && Y.player.pauseVideo) Y.player.pauseVideo(); } catch { }
+  window.open('https://www.youtube.com/watch?v=' + Y.cur.id, '_blank');    // en Android abre la app de YouTube
+};
 
 // ---------- Buscador (M.5): radios de Radio Browser y canales de iptv-org; se guardan solo en el celular ----------
 const isSavedR = s => RADIOS.some(r => r.id === s.id || (s.uuid && r.uuid === s.uuid) || r.orig === (s.orig || s.url) || r.url === s.url);
@@ -637,7 +739,7 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
   if (b.dataset.p === 'pgSearch' && !F.started) { F.started = true; renderChips(); find(); }
-  $('#count').textContent = b.dataset.p === 'pgTv' ? (CHANNELS.length ? `● ${CHANNELS.length} canales` : '') : (RADIOS.length ? `● ${RADIOS.length} radios` : '');
+  setCount();
   window.scrollTo(0, 0);
 });
 
@@ -650,16 +752,17 @@ function toast(html, cls = '', ms = 3500) {
 
 // ---------- inicio ----------
 (async () => {
-  await Promise.all([loadData(true), loadTv(true)]);    // primero lo guardado en el celular (abre al toque)…
-  renderTv(); renderSync();
+  await Promise.all([loadData(true), loadTv(true), loadYt(true)]);    // primero lo guardado en el celular (abre al toque)…
+  renderTv(); renderYt(); renderSync();
   const last = RADIOS.find(r => r.id === LS.get('last', ''));
   if (last) { P.cur = last; P.state = 'idle'; meta(); }
   renderList(); paint();
   const tab = new URLSearchParams(location.search).get('tab');          // accesos directos del ícono (mantener presionado)
   if (tab === 'tv') document.querySelector('.tabs [data-p=pgTv]').click();
+  if (tab === 'yt') document.querySelector('.tabs [data-p=pgYt]').click();
   SYNC.last = Date.now();
   await syncData(false);                                // …y luego lo último que mandó la PC
-  SYNC.ready = true; renderList(); renderTv();
+  SYNC.ready = true; renderList(); renderTv(); renderYt();
 })();
 // ---------- instalar en el celular (M.3) ----------
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

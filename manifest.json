@@ -1,7 +1,7 @@
 {
   "name": "DJ Lewis Móvil",
   "short_name": "DJ Lewis",
-  "description": "Tus radios y canales de TV en el celular, sin la laptop.",
+  "description": "Tus radios, canales de TV y videos de YouTube en el celular, sin la laptop.",
   "lang": "es",
   "id": "./",
   "start_url": "./index.html",
@@ -16,6 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Radios", "url": "./index.html?tab=radio", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] },
-    { "name": "TV", "url": "./index.html?tab=tv", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] }
+    { "name": "TV", "url": "./index.html?tab=tv", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "YouTube", "url": "./index.html?tab=yt", "icons": [{ "src": "img/icon-192.png", "sizes": "192x192" }] }
   ]
 }

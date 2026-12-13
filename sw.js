@@ -1,9 +1,9 @@
 // DJ Lewis Móvil: guarda la app en el celular para que abra rápido (y aunque no haya señal).
 // Las radios y la TV siempre van directo a internet: aquí no se guardan.
-const VER = 'djm-3';
+const VER = 'djm-4';
 const SHELL = ['./index.html', './app.css', './app.js', './manifest.json',
   './img/dj-lewis.png', './img/icon-192.png', './img/icon-512.png', './img/icon-maskable-512.png',
-  './datos/radios.json', './datos/tv.json'];
+  './datos/radios.json', './datos/tv.json', './datos/youtube.json'];
 const HLS = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
 
 self.addEventListener('install', e => {

@@ -48,6 +48,22 @@
     <div class="empty" id="tvEmpty" hidden>Todavía no hay canales. En la PC toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
     <p class="note"><span class="tag in">Aquí</span> se ve dentro de DJ Lewis. <span class="tag vlc">VLC</span> se abre en la app VLC del celular (gratis).</p>
   </section>
+  <section class="page" id="pgYt">
+    <div class="tvbox" id="ytBox" hidden>
+      <div class="ytframe"><div id="ytPlayer"></div></div>
+      <div class="ytname" id="ytName"></div>
+      <div class="tvbar">
+        <button class="pill" id="ytPrev">⏮ Anterior</button>
+        <button class="pill" id="ytNext">Siguiente ⏭</button>
+        <button class="pill" id="ytOpen">Abrir en YouTube</button>
+        <button class="pill" id="ytStop" aria-label="Cerrar video">✕</button>
+      </div>
+    </div>
+    <div class="chips" id="ytChips"></div>
+    <div class="list" id="ytList"></div>
+    <div class="empty" id="ytEmpty" hidden>Todavía no hay videos. En la PC guarda videos en ▶ YouTube y luego toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
+    <p class="note">Al terminar un video sigue el siguiente. Con la pantalla apagada el video se detiene (regla de YouTube).</p>
+  </section>
   <section class="page" id="pgSearch">
     <form class="sbox" id="fForm" autocomplete="off"><span aria-hidden="true">🔍</span><input type="search" id="fq" placeholder="Nombre o género (cumbia, salsa…)" enterkeyhint="search"><button type="submit" class="go2" aria-label="Buscar">Buscar</button></form>
     <div class="seg" id="fKind"><button type="button" data-k="radio" class="on">📻 Radios</button><button type="button" data-k="tv">📺 TV</button></div>
@@ -72,6 +88,7 @@
 <nav class="tabs">
   <button class="on" data-p="pgRadio"><span>📻</span>Radios</button>
   <button data-p="pgTv"><span>📺</span>TV</button>
+  <button data-p="pgYt"><span>▶️</span>YouTube</button>
   <button data-p="pgSearch"><span>🔍</span>Buscar</button>
   <button data-p="pgSync"><span>🔄</span>Pasar</button>
 </nav>
