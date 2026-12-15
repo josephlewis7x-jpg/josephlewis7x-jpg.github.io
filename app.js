@@ -220,7 +220,8 @@ function stHtml() {
 }
 function paint() {
   const r = P.cur, on = P.state === 'live' || P.state === 'wait';
-  $('#mini').hidden = !r;
+  const enRadio = !!document.querySelector('#pgRadio.on');
+  $('#mini').hidden = !r || (!enRadio && !on);              // la última radio solo se ve en Radios (o en todas si está sonando)
   if (r) {
     $('#miniArt').outerHTML = artHtml(r, 'sm').replace('<span class="art sm"', '<span class="art sm" id="miniArt"');
     $('#miniName').textContent = r.short + (r.fq ? ' · ' + r.fq : '');
@@ -1295,6 +1296,7 @@ document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () =>
   if (M.full && b.dataset.p !== 'pgMu') muFull(false);
   if (b.dataset.p !== 'pgPc') rcStop();                // la cámara se apaga al salir de Control PC
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
+  paint();                                              // la barrita de la radio depende de la sección
   if (b.dataset.p === 'pgSearch' && !F.started) { F.started = true; renderChips(); find(); }
   if (b.dataset.p === 'pgYt' && YTD.videos.length) ytWarm().catch(() => { });     // prepara el reproductor mientras eliges
   setCount();
@@ -1322,7 +1324,7 @@ function wlStats() {
   const n = (k, a) => k ? `<span><b>${k}</b> ${a}</span>` : '';
   $('#wlStats').innerHTML = n(SYNC.pcR || 0, 'radios') + n(SYNC.pcT || 0, 'canales') + n(YTD.videos.length, 'videos');
   const last = RADIOS.find(r => r.id === LS.get('last', ''));
-  $('#wlLast').hidden = !last;
+  $('#wlLast').hidden = true;                                  // la portada ya no muestra la última radio (se ve en Radios)
   if (last) { $('#wlArt').outerHTML = artHtml(last, 'sm'); $('#wlLast .art').id = 'wlArt'; $('#wlLastName').textContent = last.short + (last.fq ? ' · ' + last.fq : ''); }
 }
 function wlShow() {
