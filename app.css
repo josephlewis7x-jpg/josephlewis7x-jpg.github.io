@@ -295,4 +295,9 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 .mufull .cb.sm.on { background: none; box-shadow: none; color: var(--pink2); text-shadow: 0 0 10px rgba(58, 123, 255, .9); }
 .mufull .munx { background: rgba(255,255,255,.07); border-radius: 12px; padding: 10px 12px; text-align: left; color: var(--text); font-size: 13.5px; white-space: normal; }
 .mufull .munx:empty { display: none; }
-.mufull .munx small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .5px; }
+.mufull .munx small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .5px; }.mulh .muclr { color: #ff6b7a; border: 1px solid rgba(255, 77, 94, .4); border-radius: 12px; padding: 3px 9px; font-size: 12px; }
+/* ventana "¿Cerrar DJ Lewis?" (botón atrás) */
+.byetip { background: rgba(58, 123, 255, .12); border: 1px solid var(--line2); border-radius: 12px; padding: 9px 10px; font-size: 13px; color: #cfd8f5; margin: 0 0 14px; line-height: 1.4; }
+.byetip b { font-size: 14px !important; }
+#byeDlg .dlgb .pill { flex: 1; }
+.pill.byego { background: rgba(255, 77, 94, .12); border-color: rgba(255, 77, 94, .45); color: #ff8a96; }

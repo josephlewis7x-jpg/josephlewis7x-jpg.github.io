@@ -238,10 +238,9 @@ function paint() {
   if ('mediaSession' in navigator && !M.active) navigator.mediaSession.playbackState = on ? 'playing' : (r ? 'paused' : 'none');
   markEq();
 }
-function openSheet() { if (P.cur) { $('#sheet').hidden = false; paint(); history.pushState({ sheet: 1 }, ''); } }
+function openSheet() { if (P.cur) { $('#sheet').hidden = false; paint(); } }
 function closeSheet() { if (!$('#sheet').hidden) { $('#sheet').hidden = true; } }
-window.addEventListener('popstate', closeSheet);       // botón "atrás" del celular cierra "Sonando"
-$('#shClose').onclick = () => { if (history.state && history.state.sheet) history.back(); else closeSheet(); };
+$('#shClose').onclick = closeSheet;
 $('#mini').addEventListener('click', e => { if (!e.target.closest('#miniPlay')) openSheet(); });
 $('#miniPlay').onclick = toggle;
 $('#bPlay').onclick = toggle;
@@ -515,7 +514,7 @@ function ytApi() {
     document.head.appendChild(s);
   });
 }
-async function ytPlay(v) {
+async function ytPlay(v, at) {
   if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio
   if (T.cur) tvStop();
   muOff();
@@ -525,7 +524,7 @@ async function ytPlay(v) {
   renderYt(); window.scrollTo(0, 0);
   try { await ytWarm(); } catch { toast('⚠ No se pudo abrir YouTube. ¿Hay internet?', 'bad'); return; }
   if (Y.cur !== v) return;
-  Y.player.loadVideoById(v.id);
+  Y.player.loadVideoById(at > 5 ? { videoId: v.id, startSeconds: Math.floor(at) } : v.id);
 }
 // el reproductor se prepara apenas se entra a la pestaña YouTube (sin video), así al tocar uno arranca más rápido
 function ytWarm() {
@@ -977,6 +976,7 @@ function renderMu() {
   $('#muChips').innerHTML = QK.map(([k, ic, tx, bg]) => `<button type="button" data-mc="${k}" class="${M.tab === k ? 'on' : ''}"><i style="background:${bg}">${ic}</i>${esc(tx)}</button>`).join('');
   const all = muShown(), L = all.slice(0, M.lim), playing = M.active && !mu.paused;
   $('#muLh').innerHTML = !has ? '' : `<span>${esc(muFromName().toUpperCase())} · ${all.length}</span>`
+    + (fl && nf ? '<button type="button" class="muclr" id="muFilaClr">🗑 Vaciar</button>' : '')
     + (M.tab !== 'all' ? '<button type="button" data-mc="all">✕ Ver todas</button>' : '')
     + (folders.length > 1 ? `<select id="muFolder" aria-label="Elegir carpeta"><option value="">📁 Carpetas</option>${folders.map(x => `<option value="${esc(x)}"${M.tab === 'f:' + x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : '');
   $('#muList').innerHTML = L.map((s, i) => {
@@ -988,7 +988,6 @@ function renderMu() {
     return `<button class="ch mu${on ? ' on' : ''}" data-mk="${esc(s.key)}">${fl ? `<span class="num">${i + 1}</span>` : ''}<span class="art muini" style="--h:${hue(s.artist || s.title)}">${on && playing ? '<span class="eq"><i></i><i></i><i></i></span>' : on ? '⏸' : esc(muIni(s))}</span>
       <span class="ct"><b>${esc(s.title)}</b><small>${esc(sub)}</small></span>${right}</button>`;
   }).join('') + (all.length > L.length ? `<button class="pill wide mumore" id="muMore">Ver más (${all.length - L.length} canciones)</button>` : '')
-    + (fl && nf ? '<button class="pill del wide mumore" id="muFilaClr">🗑 Vaciar la Fila</button>' : '')
     || (has ? `<div class="empty">${M.q ? 'Ninguna canción con ese nombre.' : fl ? 'La Fila está vacía. Toca ＋ en una canción para agregarla.' : M.tab === 'top' || M.tab === 'rec' ? 'Todavía no escuchaste canciones aquí.' : 'No hay canciones.'}</div>` : '');
   muUpNext();
 }
@@ -1023,11 +1022,11 @@ function muTab(k) {
   M.tab = M.tab === k && k !== 'all' ? 'all' : k; M.lim = MU_PAGE; renderMu();
 }
 for (const id of ['#muChips', '#muLh']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) muTab(b.dataset.mc); });
+$('#muLh').addEventListener('click', e => { if (e.target.id === 'muFilaClr' && confirm('¿Vaciar la Fila?')) { M.fila = []; renderMu(); } });
 $('#muLh').addEventListener('change', e => { if (e.target.id === 'muFolder') { M.tab = e.target.value ? 'f:' + e.target.value : 'all'; M.lim = MU_PAGE; renderMu(); } });
 $('#muQ').addEventListener('input', e => { M.q = e.target.value.trim(); M.lim = MU_PAGE; renderMu(); });
 $('#muList').addEventListener('click', e => {
   if (e.target.id === 'muMore') { M.lim += MU_PAGE; renderMu(); return; }
-  if (e.target.id === 'muFilaClr') { if (confirm('¿Vaciar la Fila?')) { M.fila = []; renderMu(); } return; }
   const sk = e.target.closest('[data-mf],[data-fx],[data-fup]');
   if (sk) {
     e.stopPropagation();
@@ -1179,6 +1178,69 @@ $('#menuBtn').onclick = () => menuOpen(!$('#menu').classList.contains('open'));
 $('#menuBg').onclick = () => menuOpen(false);
 $('#menuClose').onclick = () => menuOpen(false);
 
+// ---------- botón ◁ atrás del celular ----------
+// Primero cierra lo que esté abierto; si no hay nada, pregunta "¿Cerrar DJ Lewis?".
+// Ojo: Chrome/Brave se saltan las marcas del historial puestas sin un toque, por eso la marca se pone al tocar la pantalla.
+const BACK = { armed: false };
+function backArm() { if (BACK.armed) return; BACK.armed = true; history.pushState({ djg: 1 }, ''); }
+document.addEventListener('click', e => { if (e.isTrusted && !e.target.closest('#byeGo')) backArm(); }, true);   // solo toques de verdad
+window.addEventListener('popstate', () => {
+  if (!BACK.armed) return;
+  BACK.armed = false;
+  const dlg = [...document.querySelectorAll('.dlg')].find(d => !d.hidden);
+  if (dlg) { const b = dlg.querySelector('#byeNo,#vlcNo,#yaNo,#howOk'); if (b) b.click(); else dlg.hidden = true; return; }
+  if (M.full) { muFull(false); return; }               // (la marca vuelve con tu próximo toque)
+  if (!$('#sheet').hidden) { closeSheet(); return; }
+  if ($('#menu').classList.contains('open')) { menuOpen(false); return; }
+  byeAsk();
+});
+function nowName() {
+  if (M.active && !mu.paused && M.cur) return M.cur.title;
+  if (P.cur && (P.state === 'live' || P.state === 'wait')) return P.cur.short;
+  if (T.cur && T.state !== 'err') return tvShort(T.cur.name);
+  if (Y.cur) return Y.cur.title;
+  return '';
+}
+function byeAsk() {
+  const n = nowName();
+  $('#byeTxt').innerHTML = n ? `Está sonando <b>${esc(n)}</b>. Si cierras, se detiene.` : 'Puedes volver cuando quieras.';
+  $('#byeDlg').hidden = false;
+}
+$('#byeNo').onclick = () => { $('#byeDlg').hidden = true; };
+$('#byeGo').onclick = () => {
+  $('#byeDlg').hidden = true;
+  LS.set('now', null);                                        // cerraste a propósito: al volver, entra normal
+  try { if (P.state === 'live' || P.state === 'wait') toggle(); if (T.cur) tvStop(); if (Y.cur) ytStop(); if (M.active) muStop(); } catch { }
+  try { window.close(); } catch { }
+  setTimeout(() => toast('Toca ◁ atrás una vez más para cerrar.', '', 4000), 300);   // si el celular no deja cerrarla sola
+};
+
+// ---------- seguir donde estabas: recuerda qué sonaba (radio, TV o YouTube) ----------
+const NOW0 = LS.get('now', null);      // lo que sonaba cuando se cerró (se lee al abrir, antes de que se pise)
+let nowOn = false;                      // no se guarda nada hasta terminar la apertura
+function nowSave() {
+  if (!nowOn) return;
+  let n = null;
+  if (P.cur && P.state === 'live') n = { k: 'radio', id: P.cur.id };
+  else if (T.cur && T.state === 'live') n = { k: 'tv', id: T.cur.id };
+  else if (Y.cur) {
+    let st = -1, tt = 0; try { st = Y.player.getPlayerState(); tt = Y.player.getCurrentTime(); } catch { }
+    if (st === 1 || st === 3) n = { k: 'yt', id: Y.cur.id, t: Math.floor(tt) };
+  }
+  LS.set('now', n ? { ...n, at: Date.now() } : null);
+}
+setInterval(nowSave, 4000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') nowSave(); });
+addEventListener('pagehide', nowSave);
+function nowResume() {
+  nowOn = true;
+  const n = NOW0;
+  if (!n || Date.now() - n.at > 12 * 3600e3) return false;
+  if (n.k === 'radio') { const r = RADIOS.find(x => x.id === n.id); if (!r) return false; wlClose('pgRadio'); play(r); toast(`▶ Sigue <b>${esc(r.short)}</b>.`, '', 2500); return true; }
+  if (n.k === 'tv') { const c = CHANNELS.find(x => x.id === n.id); if (!c || !inApp(c)) return false; wlClose('pgTv'); tvPlay(c); toast(`▶ Sigue <b>${esc(tvShort(c.name))}</b>.`, '', 2500); return true; }
+  if (n.k === 'yt') { const v = YTD.videos.find(x => x.id === n.id); if (!v) return false; wlClose('pgYt'); Y.queue = ytShown().map(x => x.id); ytPlay(v, n.t); toast(`▶ Sigue <b>${esc(v.title)}</b>.`, '', 2500); return true; }
+  return false;
+}
 // ---------- pestañas ----------
 document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button[data-p]').forEach(x => x.classList.toggle('on', x === b));
@@ -1245,9 +1307,9 @@ function bootGo() {
   const b = $('#boot'); if (!b || b.classList.contains('go')) return;
   b.classList.add('go');
   BOOT_SND.currentTime = 0; BOOT_SND.play().catch(() => { });
-  setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); }, 5000);
+  setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); try { nowResume(); } catch { } }, 5000);
 }
-function bootSkip() { const b = $('#boot'); if (b) b.remove(); }   // accesos directos y "Compartir": sin espera
+function bootSkip() { const b = $('#boot'); if (b) b.remove(); nowOn = true; }   // accesos directos y "Compartir": sin espera
 $('#boot').addEventListener('click', bootGo);
 // ---------- inicio ----------
 (async () => {
