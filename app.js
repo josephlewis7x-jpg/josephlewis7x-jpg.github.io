@@ -67,7 +67,7 @@ async function loadData(cacheOnly) {
 }
 function setCount() {      // el contador de arriba, según la pestaña abierta
   const p = (document.querySelector('.tabs button.on') || {}).dataset || {}, n = (k, a, b) => k ? `● ${k} ${k > 1 ? b : a}` : '';
-  $('#count').textContent = p.p === 'pgTv' ? n(CHANNELS.length, 'canal', 'canales') : p.p === 'pgYt' ? n(YTD.videos.length, 'video', 'videos') : p.p === 'pgMu' ? n(M.songs.length, 'canción', 'canciones') : n(RADIOS.length, 'radio', 'radios');
+  $('#count').textContent = p.p === 'pgTv' ? n(CHANNELS.length, 'canal', 'canales') : p.p === 'pgYt' ? n(YTD.videos.length, 'video', 'videos') : p.p === 'pgMu' ? n(M.songs.length, 'canción', 'canciones') : p.p === 'pgPc' ? (LS.get('rcUrl', '') ? '● PC guardada' : '') : n(RADIOS.length, 'radio', 'radios');
 }
 const ordered = () => [...RADIOS.filter(r => FAV.has(r.id)), ...RADIOS.filter(r => !FAV.has(r.id))];
 
@@ -1168,6 +1168,51 @@ setInterval(() => {
   document.body.classList.toggle('dj-on', P.state === 'live' || T.state === 'live' || yt || (M.active && !mu.paused));
 }, 1000);
 
+// ---------- 🖥 Control de la PC: abre la página de control de DJ Lewis de la PC (cel) en la red de la casa ----------
+// La app (https) no puede hablar con la PC (http, red local) por dentro; por eso solo guarda el enlace del QR y lo abre aparte.
+const RC_RE = /^https?:\/\/[\w.-]+(:\d+)?\/cel(\.html)?\?k=[\w-]{8,}$/i;
+const rcFind = s => { const m = String(s || '').match(/https?:\/\/[^\s"'<>]+\/cel(\.html)?\?k=[\w-]+/i); return m && RC_RE.test(m[0]) ? m[0] : ''; };
+const RC = { stream: null, t: 0 };
+function rcPaint() {
+  const u = LS.get('rcUrl', '');
+  $('#rcNew').hidden = !!u; $('#rcHave').hidden = !u;
+  if (u) { $('#rcOpen').href = u; $('#rcAddr').textContent = 'PC: ' + new URL(u).host.replace(/:8090$/, '') + ' · solo funciona en la misma red'; }
+  setCount();
+}
+function rcSave(u, how) {
+  LS.set('rcUrl', u); rcStop(); rcPaint();
+  toast(`✓ PC guardada${how ? ' ' + how : ''}.<br><small>Toca 🎛 Abrir el control de la PC.</small>`, '', 3500);
+}
+function rcStop() {
+  clearTimeout(RC.t);
+  if (RC.stream) { RC.stream.getTracks().forEach(x => x.stop()); RC.stream = null; }
+  $('#rcCam').hidden = true; $('#rcScan').textContent = '📷 Escanear el QR de la PC';
+}
+async function rcScan() {
+  if (RC.stream) { rcStop(); return; }
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) { $('#rcHelp').hidden = false; toast('Este navegador no deja leer QR desde la app.<br><small>Usa 📋 Pegar el enlace (abajo te explico cómo).</small>', 'bad', 5000); return; }
+  let det; try { det = new BarcodeDetector({ formats: ['qr_code'] }); } catch { $('#rcHelp').hidden = false; toast('No se pudo usar el lector de QR. Usa 📋 Pegar el enlace.', 'bad', 4000); return; }
+  try { RC.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
+  catch { $('#rcHelp').hidden = false; toast('Sin permiso para la cámara. Permítela o usa 📋 Pegar el enlace.', 'bad', 4500); return; }
+  const v = $('#rcVid'); v.srcObject = RC.stream; $('#rcCam').hidden = false; $('#rcScan').textContent = '✕ Cancelar';
+  try { await v.play(); } catch { }
+  const look = async () => {
+    if (!RC.stream) return;
+    try { const r = await det.detect(v); for (const c of r) { const u = rcFind(c.rawValue); if (u) { rcSave(u); return; } if (c.rawValue) toast('Ese QR no es el de DJ Lewis de la PC.', 'bad', 2000); } } catch { }
+    RC.t = setTimeout(look, 350);
+  };
+  look();
+}
+$('#rcScan').onclick = rcScan;
+$('#rcPaste').onclick = async () => {
+  let s = ''; try { s = await navigator.clipboard.readText(); } catch { }
+  if (!rcFind(s)) s = prompt('Pega aquí el enlace del QR de la PC (empieza con http://192.168…):', '') || '';
+  const u = rcFind(s);
+  if (u) rcSave(u); else if (s) { $('#rcHelp').hidden = false; toast('Ese enlace no es el del control de la PC.', 'bad', 3000); }
+};
+$('#rcReset').onclick = () => { if (confirm('¿Olvidar esta PC y escanear otra vez?')) { LS.set('rcUrl', ''); rcPaint(); } };
+rcPaint();
+
 // ---------- botón Menú (en lugar de la barra de abajo) ----------
 function menuOpen(on) {
   $('#menu').classList.toggle('open', on);
@@ -1248,6 +1293,7 @@ document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () =>
   const ico = b.querySelector('.ico'); $('#menuIco').className = ico.className; $('#menuIco').textContent = ico.textContent;   // el botón Menú muestra dónde estás
   document.body.classList.toggle('no-mini', b.dataset.p === 'pgYt');      // en YouTube no se muestra la barrita pegada abajo (en Mi música sí: abre el reproductor grande)
   if (M.full && b.dataset.p !== 'pgMu') muFull(false);
+  if (b.dataset.p !== 'pgPc') rcStop();                // la cámara se apaga al salir de Control PC
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
   if (b.dataset.p === 'pgSearch' && !F.started) { F.started = true; renderChips(); find(); }
   if (b.dataset.p === 'pgYt' && YTD.videos.length) ytWarm().catch(() => { });     // prepara el reproductor mientras eliges
@@ -1323,7 +1369,11 @@ $('#boot').addEventListener('click', bootGo);
   if (tab === 'yt') document.querySelector('.tabs [data-p=pgYt]').click();
   if (tab === 'mu') document.querySelector('.tabs [data-p=pgMu]').click();
   const qs = new URLSearchParams(location.search), shared = [qs.get('url'), qs.get('text'), qs.get('title')].filter(Boolean).join(' ');
-  if (shared && ytIdOf(shared)) {                       // "Compartir → DJ Lewis" desde la app de YouTube
+  if (shared && rcFind(shared)) {                     // "Compartir → DJ Lewis" del enlace del QR de la PC
+    history.replaceState(null, '', location.pathname);
+    document.querySelector('.tabs [data-p=pgPc]').click();
+    rcSave(rcFind(shared), 'desde el enlace compartido');
+  } else if (shared && ytIdOf(shared)) {                       // "Compartir → DJ Lewis" desde la app de YouTube
     history.replaceState(null, '', location.pathname);
     document.querySelector('.tabs [data-p=pgYt]').click();
     yaOpen((shared.match(/https?:\/\/\S+/) || [shared])[0]);

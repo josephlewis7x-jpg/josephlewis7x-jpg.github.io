@@ -300,4 +300,10 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 .byetip { background: rgba(58, 123, 255, .12); border: 1px solid var(--line2); border-radius: 12px; padding: 9px 10px; font-size: 13px; color: #cfd8f5; margin: 0 0 14px; line-height: 1.4; }
 .byetip b { font-size: 14px !important; }
 #byeDlg .dlgb .pill { flex: 1; }
-.pill.byego { background: rgba(255, 77, 94, .12); border-color: rgba(255, 77, 94, .45); color: #ff8a96; }
+.pill.byego { background: rgba(255, 77, 94, .12); border-color: rgba(255, 77, 94, .45); color: #ff8a96; }/* 🖥 Control de la PC */
+.i-pgPc { background: linear-gradient(145deg, #38e0d0, #0b8f9a); }
+.rcopen { text-align: center; text-decoration: none; color: #fff; padding: 22px 12px !important; font-size: 16px !important; font-weight: 600; }
+.rccam { position: relative; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 1; max-height: 60vh; margin: 0 auto 12px; display: grid; place-items: center; }
+.rccam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rcframe { position: relative; width: 62%; aspect-ratio: 1; border: 3px solid var(--pink2); border-radius: 16px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); }
+.rccam small { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; color: #fff; text-shadow: 0 1px 3px #000; }

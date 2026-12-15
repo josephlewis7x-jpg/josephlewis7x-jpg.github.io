@@ -108,6 +108,22 @@
     <div class="empty" id="muEmpty">Toca <b>📁 Carpeta</b> (arriba) y busca la carpeta donde guardas tu música (por ejemplo <b>Music</b> o <b>Download</b>).<br><br>Si tu celular no deja elegir carpetas, usa <b>🎵 Canciones</b> y marca todas.</div>
     <p class="note">Las canciones no se suben a internet: suenan desde tu celular. Por seguridad, el celular pide elegir la carpeta cada vez que abres la app. Sigue sonando con la pantalla apagada.</p>
   </section>
+  <section class="page" id="pgPc">
+    <div class="phd"><span class="phd-t"><b>🖥 Control de la PC</b><small>En el WiFi de la casa o con el punto de acceso del celular</small></span></div>
+    <div id="rcNew">
+      <div class="card mutc">En la PC: abre DJ Lewis y toca el botón <b>📱</b>. Sale un <b>código QR</b>.</div>
+      <div class="rccam" id="rcCam" hidden><video id="rcVid" playsinline muted></video><span class="rcframe"></span><small>Apunta al QR de la PC</small></div>
+      <button class="pill go wide" id="rcScan">📷 Escanear el QR de la PC</button>
+      <button class="pill wide" id="rcPaste">📋 Pegar el enlace</button>
+      <div class="card mutc" id="rcHelp" hidden>Si la cámara de la app no lee el QR: escanéalo con la <b>cámara normal</b> del celular (o Google Lens), mantén presionado el enlace → <b>Copiar</b>, vuelve aquí y toca <b>📋 Pegar el enlace</b>.</div>
+    </div>
+    <div id="rcHave" hidden>
+      <div class="card"><span class="ok">✓ PC guardada</span><br><small id="rcAddr"></small></div>
+      <a class="pill go wide rcopen" id="rcOpen" target="_blank" rel="noopener">🎛 Abrir el control de la PC</a>
+      <div class="card mutc">Play/pausa, siguiente, volumen, Fila, buscar, radios y TV de la PC. Para volver a DJ Lewis Móvil, toca ◁.<br><br>Si sale <b>"○ Sin conexión"</b>: revisa que el celular y la PC estén en la misma red y que DJ Lewis esté abierto en la PC.</div>
+      <button class="pill wide" id="rcReset">🔄 Cambiar de PC (escanear otra vez)</button>
+    </div>
+  </section>
   <section class="page" id="pgSearch">
     <form class="sbox" id="fForm" autocomplete="off"><span aria-hidden="true">🔍</span><input type="search" id="fq" placeholder="Nombre o género (cumbia, salsa…)" enterkeyhint="search"><button type="submit" class="go2" aria-label="Buscar">Buscar</button></form>
     <div class="seg" id="fKind"><button type="button" data-k="radio" class="on">📻 Radios</button><button type="button" data-k="tv">📺 TV</button></div>
@@ -146,6 +162,7 @@
   <button data-p="pgTv"><span class="ico i-pgTv">📺</span>TV</button>
   <button data-p="pgYt"><span class="ico i-pgYt">▶️</span>YouTube</button>
   <button data-p="pgMu"><span class="ico i-pgMu">🎵</span>Mi música</button>
+  <button data-p="pgPc"><span class="ico i-pgPc">🖥</span>Control PC</button>
   <button data-p="pgSearch"><span class="ico i-pgSearch">🔍</span>Buscar</button>
   <button data-p="pgSync"><span class="ico i-pgSync">🔄</span>Pasar</button>
   <button class="mclose" id="menuClose" aria-label="Cerrar menú"><span class="ico">✕</span>Cerrar</button>
