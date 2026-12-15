@@ -233,11 +233,22 @@ body.dj-on .dja-ring { animation-duration: 3s; box-shadow: 0 0 22px rgba(18, 168
 .boot small { color: var(--muted); font-size: 14px; margin-top: 6px; letter-spacing: .5px; }
 .boot-bar { width: 160px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 18px; }
 .boot-bar i { display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--grad); animation: bootBar 1.1s ease-in-out infinite; }
-@keyframes bootBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }/* apertura: el avatar empieza del tamaño del que muestra el celular y crece (parece uno solo) */
-.boot { background: #060a22; }
-.boot::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #142a6e 0%, #060a22 62%); opacity: 0; animation: bootIn .6s .25s forwards; }
+@keyframes bootBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }/* apertura "Toca para entrar": Brave no deja sonar sin un toque, así que el DJ espera el toque y entonces crece y suena la bienvenida */
+.boot { background: #060a22; cursor: pointer; }
+.boot::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #142a6e 0%, #060a22 62%); opacity: .45; transition: opacity .6s; }
 .boot > * { position: relative; }
-.boot .dja.xl { transform: scale(.45); animation: bootGrow .7s .25s cubic-bezier(.2, 1.3, .4, 1) forwards; }
-.boot .bt, .boot .boot-bar, .boot small { opacity: 0; animation: bootIn .5s .8s forwards; }
-@keyframes bootGrow { to { transform: scale(1); } }
-@keyframes bootIn { to { opacity: 1; } }
+.boot .dja.xl { transform: scale(.62); animation: bootPop .5s .15s cubic-bezier(.2, 1.3, .4, 1) backwards; transition: transform .7s cubic-bezier(.2, 1.3, .4, 1); }
+.boot .dja.xl .dja-ring { animation-duration: 6s; box-shadow: 0 0 10px rgba(18, 168, 224, .45); transition: box-shadow .5s; }
+.boot .bt { margin-top: -10px; transition: margin .7s; }
+.boot-tap { margin-top: 26px; font-size: 16px; font-weight: 600; color: #fff; background: var(--grad); border-radius: 22px; padding: 11px 22px; box-shadow: var(--glow); animation: bootTap 1.4s ease-in-out infinite; }
+.boot .boot-bar, .boot small { display: none; }
+.boot.go { cursor: default; }
+.boot.go::before { opacity: 1; }
+.boot.go .dja.xl { transform: scale(1); }
+.boot.go .dja.xl .dja-ring { animation-duration: 1.4s; box-shadow: 0 0 26px rgba(18, 168, 224, .8), 0 0 40px rgba(106, 61, 255, .55); }
+.boot.go .bt { margin-top: 14px; }
+.boot.go .boot-tap { display: none; }
+.boot.go .boot-bar, .boot.go small { display: block; animation: bootIn .4s .4s backwards; }
+@keyframes bootPop { from { transform: scale(.45); } }
+@keyframes bootTap { 50% { transform: scale(1.06); } }
+@keyframes bootIn { from { opacity: 0; } }

@@ -1202,29 +1202,20 @@ function wlClose(tab) {
 $('#wl').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) wlClose(b.dataset.go); });
 $('#wlLast').onclick = () => { const r = RADIOS.find(x => x.id === LS.get('last', '')); wlClose('pgRadio'); if (r) play(r); };
 
-// ---------- pantalla "Cargando…" (se ve apenas abre la app, hasta que está lista) ----------
-const BOOT_AT = performance.now();
-// sonido: los primeros 5 s de la bienvenida de la PC.
-// Brave en el celular no deja que suene solo: entonces suena con tu primer toque (en la carga o en la portada de bienvenida).
-const BOOT_SND = new Audio('sfx/bienvenida.mp3'); BOOT_SND.volume = 0.8;
-BOOT_SND.play().catch(() => {
-  // ojo: con el dedo, el celular solo da permiso de sonar al SOLTAR (touchend/click), no al apoyar (pointerdown)
-  const ev = ['touchend', 'click'];
-  const go = () => {
-    ev.forEach(n => document.removeEventListener(n, go, true));
-    const enCarga = $('#boot') && !$('#boot').classList.contains('out');
-    if (enCarga || WL.on) BOOT_SND.play().catch(() => { });
-  };
-  ev.forEach(n => document.addEventListener(n, go, true));
-});
+// ---------- apertura "Toca para entrar" ----------
+// Brave en el celular no deja sonar nada antes de un toque (comprobado por cable el 14/12).
+// Por eso el DJ espera tu toque: entonces crece, suena la bienvenida de la PC (5 s) y entra la app.
+const BOOT_SND = new Audio('sfx/bienvenida.mp3'); BOOT_SND.volume = 0.8; BOOT_SND.preload = 'auto';
 const bootSndOff = () => { if (!BOOT_SND.paused) BOOT_SND.pause(); };
 document.addEventListener('play', e => { if (e.target !== BOOT_SND) bootSndOff(); }, true);   // si empieza una radio, canal o canción, se calla
-function bootDone() {
-  const b = $('#boot'); if (!b || b.classList.contains('out')) return;
-  setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); }, Math.max(0, 5000 - (performance.now() - BOOT_AT)));   // se ve al menos un momento
+function bootGo() {
+  const b = $('#boot'); if (!b || b.classList.contains('go')) return;
+  b.classList.add('go');
+  BOOT_SND.currentTime = 0; BOOT_SND.play().catch(() => { });
+  setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 400); }, 5000);
 }
-setTimeout(bootDone, 8000);       // por si algo tarda demasiado
-
+function bootSkip() { const b = $('#boot'); if (b) b.remove(); }   // accesos directos y "Compartir": sin espera
+$('#boot').addEventListener('click', bootGo);
 // ---------- inicio ----------
 (async () => {
   await Promise.all([loadData(true), loadTv(true), loadYt(true)]);    // primero lo guardado en el celular (abre al toque)…
@@ -1242,7 +1233,7 @@ setTimeout(bootDone, 8000);       // por si algo tarda demasiado
     document.querySelector('.tabs [data-p=pgYt]').click();
     yaOpen((shared.match(/https?:\/\/\S+/) || [shared])[0]);
   } else if (!tab) wlShow();                            // con acceso directo, entra sin portada
-  bootDone();                                           // quita la pantalla "Cargando…"
+  if (tab || shared) bootSkip();                        // con acceso directo o al compartir, entra sin esperar el toque
   renderPc(); pcFlush();                                // lo que quedó esperando sin internet, se manda ahora
   SYNC.last = Date.now();
   await syncData(false);                                // …y luego lo último que mandó la PC
