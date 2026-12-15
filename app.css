@@ -251,4 +251,48 @@ body.dj-on .dja-ring { animation-duration: 3s; box-shadow: 0 0 22px rgba(18, 168
 .boot.go .boot-bar, .boot.go small { display: block; animation: bootIn .4s .4s backwards; }
 @keyframes bootPop { from { transform: scale(.45); } }
 @keyframes bootTap { 50% { transform: scale(1.06); } }
-@keyframes bootIn { from { opacity: 0; } }
+@keyframes bootIn { from { opacity: 0; } }/* 🎵 Mi música, diseño nuevo (14/12): accesos rápidos, lista con iniciales de color, barra abajo y reproductor grande con vinilo */
+.phd-t { flex: 1; min-width: 0; } .phd-t b { display: block; font-size: 17px; font-weight: 600; } .phd-t small { color: var(--muted); font-size: 12px; }
+.muqk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.muqk[hidden], .mulh:empty { display: none; }
+.muqk button { display: flex; align-items: center; gap: 9px; background: var(--card); border: 1px solid transparent; border-radius: 12px; padding: 7px; font-size: 13.5px; font-weight: 500; text-align: left; }
+.muqk button i { font-style: normal; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 16px; flex: none; }
+.muqk button.on { border-color: var(--pink); background: var(--sel); box-shadow: var(--glow); }
+.mulh { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; letter-spacing: .4px; margin: 0 2px 8px; }
+.mulh > span { flex: 1; }
+.mulh button { color: var(--pink2); font-size: 12.5px; }
+.mulh select { background: var(--card); color: var(--text); border: 1px solid var(--line2); border-radius: 8px; font: inherit; font-size: 12.5px; padding: 4px 6px; max-width: 46%; }
+#muList.list { gap: 2px; }
+.ch.mu { background: none; padding: 7px 6px; outline: 0; }
+.ch.mu.on { background: var(--sel); }
+.ch.mu.on .ct b { color: var(--pink2); }
+.muini { background: hsl(var(--h, 220), 55%, 42%) !important; color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .3px; }
+.ch.mu .art.muini { width: 42px; height: 42px; border-radius: 9px; }
+.ch.mu .art .eq { position: static; background: none; height: 16px; } .ch.mu .art .eq i { background: #fff; }
+/* barra de abajo */
+.mumini { overflow: hidden; padding-bottom: 11px; cursor: pointer; background: linear-gradient(135deg, #1a2a78, #2a1460); }
+.mumini .mbtn.sec { background: rgba(255,255,255,.1); }
+.mpb { position: absolute; left: 12px; right: 12px; bottom: 5px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.15); overflow: hidden; }
+.mpb i { display: block; height: 100%; width: 0; background: var(--pink2); border-radius: 2px; transition: width .4s linear; }
+/* reproductor grande */
+.mufull { position: fixed; inset: 0; z-index: 25; overflow-y: auto; padding: calc(10px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, #22327a 0%, #0b1240 48%, #060a22 100%); text-align: center; animation: up .25s ease-out; }
+body.mufull-on { overflow: hidden; }
+body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
+.muf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #cfd8f5; font-size: 12px; margin-bottom: 18px; }
+.muf-top span { letter-spacing: .6px; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.muf-top button { padding: 8px 4px; font-size: 14px; }
+.vinyl { width: min(68vw, 280px); aspect-ratio: 1; margin: 6px auto 22px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle, transparent 0 32%, rgba(255,255,255,.05) 32.5% 33%, transparent 33.5%), repeating-radial-gradient(circle, #111 0 2px, #1d1d1d 2px 4px);
+  box-shadow: 0 0 0 4px rgba(127, 176, 255, .25), 0 14px 34px rgba(0, 0, 0, .6); animation: djspin 5s linear infinite; animation-play-state: paused; }
+.vinyl.on { animation-play-state: running; }
+.vlab { width: 40%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: clamp(20px, 7vw, 30px); color: #fff;
+  background: linear-gradient(135deg, hsl(var(--h, 220), 70%, 50%), #3a7bff); box-shadow: inset 0 0 0 3px rgba(0,0,0,.25); position: relative; }
+.vlab::after { content: ""; position: absolute; top: 12%; width: 6%; aspect-ratio: 1; border-radius: 50%; background: #060a22; }
+.muf-t b { display: block; font-size: 20px; font-weight: 600; } .muf-t small { display: block; color: var(--muted); font-size: 14px; margin: 4px 0 16px; }
+.mufull #muSeek { margin-top: 0; }
+.mufull .ctrl.mu { justify-content: space-between; margin: 10px 4px 18px; }
+.mufull .cb { background: none; } .mufull .cb.big { background: var(--grad); }
+.mufull .cb.sm.on { background: none; box-shadow: none; color: var(--pink2); text-shadow: 0 0 10px rgba(58, 123, 255, .9); }
+.mufull .munx { background: rgba(255,255,255,.07); border-radius: 12px; padding: 10px 12px; text-align: left; color: var(--text); font-size: 13.5px; white-space: normal; }
+.mufull .munx:empty { display: none; }
+.mufull .munx small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .5px; }

@@ -957,22 +957,36 @@ function muShown() {
   else if (M.tab.startsWith('f:')) L = L.filter(s => 'f:' + s.folder === M.tab);
   return L;
 }
+const muIni = s => { const w = String(s.artist || s.title || '?').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w[1] ? w[1][0] : (w[0] || '')[1] || '')).toUpperCase(); };
+function muFromName() {
+  if (M.tab === 'fila') return 'Fila'; if (M.tab === 'top') return 'Más escuchadas'; if (M.tab === 'rec') return 'Recientes';
+  if (M.tab.startsWith('f:')) return M.tab.slice(2); return 'Todas';
+}
+function muFull(on) { M.full = !!on && !!M.cur; document.body.classList.toggle('mufull-on', M.full); muPaint(); }
 function renderMu() {
   const has = M.songs.length > 0;
   $('#muSbox').hidden = !has; $('#muEmpty').hidden = has;
   const folders = [...new Set(M.songs.map(s => s.folder).filter(Boolean))];
   M.fila = M.fila.filter(k => M.songs.some(s => s.key === k));
   const nf = M.fila.length, fl = M.tab === 'fila';
-  const tabs = [['all', 'Todas'], ...(nf || fl ? [['fila', `📋 Fila (${nf})`]] : []), ['top', 'Más escuchadas'], ['rec', 'Recientes'], ...(folders.length > 1 ? folders.map(f => ['f:' + f, '📁 ' + f]) : [])];
-  $('#muChips').innerHTML = has ? tabs.map(([k, t]) => `<button type="button" data-mc="${esc(k)}" class="${M.tab === k ? 'on' : ''}">${esc(t)}</button>`).join('') : '';
+  const arts = new Set(M.songs.map(s => s.artist).filter(Boolean)).size;
+  $('#muCount').textContent = has ? `${M.songs.length} ${M.songs.length === 1 ? 'canción' : 'canciones'}${arts ? ` · ${arts} ${arts === 1 ? 'artista' : 'artistas'}` : ''}` : '';
+  const QK = [['rnd', '🔀', 'Todo aleatorio', 'var(--grad)'], ['fila', '📋', `Fila (${nf})`, 'linear-gradient(135deg,#6a3dff,#c026d3)'],
+    ['top', '⭐', 'Más escuchadas', 'linear-gradient(135deg,#ff7a00,#ffb347)'], ['rec', '🕘', 'Recientes', 'linear-gradient(135deg,#0f9a57,#3fd68e)']];
+  $('#muChips').hidden = !has;
+  $('#muChips').innerHTML = QK.map(([k, ic, tx, bg]) => `<button type="button" data-mc="${k}" class="${M.tab === k ? 'on' : ''}"><i style="background:${bg}">${ic}</i>${esc(tx)}</button>`).join('');
   const all = muShown(), L = all.slice(0, M.lim), playing = M.active && !mu.paused;
+  $('#muLh').innerHTML = !has ? '' : `<span>${esc(muFromName().toUpperCase())} · ${all.length}</span>`
+    + (M.tab !== 'all' ? '<button type="button" data-mc="all">✕ Ver todas</button>' : '')
+    + (folders.length > 1 ? `<select id="muFolder" aria-label="Elegir carpeta"><option value="">📁 Carpetas</option>${folders.map(x => `<option value="${esc(x)}"${M.tab === 'f:' + x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : '');
   $('#muList').innerHTML = L.map((s, i) => {
     const on = M.cur === s, fi = M.fila.indexOf(s.key);
     const right = fl
       ? `${i ? `<span class="fa sm" role="button" aria-label="Subir" data-fup="${esc(s.key)}">▲</span>` : ''}<span class="fa sm" role="button" aria-label="Quitar de la Fila" data-fx="${esc(s.key)}">✕</span>`
       : `<span class="fa${fi >= 0 ? ' in' : ''}" role="button" aria-label="${fi >= 0 ? 'Ya está en la Fila' : 'Agregar a la Fila'}" data-mf="${esc(s.key)}">${fi >= 0 ? fi + 1 + 'º' : '＋'}</span>`;
-    return `<button class="ch mu${on ? ' on' : ''}" data-mk="${esc(s.key)}">${fl ? `<span class="num">${i + 1}</span>` : ''}<span class="art" style="--h:${hue(s.artist || s.title)}">${on ? '' : '🎵'}${on && playing ? '<span class="eq"><i></i><i></i><i></i></span>' : on ? '⏸' : ''}</span>
-      <span class="ct"><b>${esc(s.title)}</b><small>${esc([s.artist, muSt(s, 0) ? `${muSt(s, 0)} ${muSt(s, 0) > 1 ? 'veces' : 'vez'}` : ''].filter(Boolean).join(' · ') || s.folder || ' ')}</small></span>${right}</button>`;
+    const sub = [s.artist, muSt(s, 0) ? `${muSt(s, 0)} ${muSt(s, 0) > 1 ? 'veces' : 'vez'}` : ''].filter(Boolean).join(' · ') || s.folder || 'En tu celular';
+    return `<button class="ch mu${on ? ' on' : ''}" data-mk="${esc(s.key)}">${fl ? `<span class="num">${i + 1}</span>` : ''}<span class="art muini" style="--h:${hue(s.artist || s.title)}">${on && playing ? '<span class="eq"><i></i><i></i><i></i></span>' : on ? '⏸' : esc(muIni(s))}</span>
+      <span class="ct"><b>${esc(s.title)}</b><small>${esc(sub)}</small></span>${right}</button>`;
   }).join('') + (all.length > L.length ? `<button class="pill wide mumore" id="muMore">Ver más (${all.length - L.length} canciones)</button>` : '')
     + (fl && nf ? '<button class="pill del wide mumore" id="muFilaClr">🗑 Vaciar la Fila</button>' : '')
     || (has ? `<div class="empty">${M.q ? 'Ninguna canción con ese nombre.' : fl ? 'La Fila está vacía. Toca ＋ en una canción para agregarla.' : M.tab === 'top' || M.tab === 'rec' ? 'Todavía no escuchaste canciones aquí.' : 'No hay canciones.'}</div>` : '');
@@ -997,9 +1011,19 @@ function muNextSong() {        // la que sigue: primero la Fila; si no, la lista
 }
 function muUpNext() {
   const n = M.cur ? muNextSong() : null, el = $('#muUpNext');
-  el.textContent = !n ? '' : n.rnd ? '⏭ Sigue: una al azar 🔀' : `⏭ Sigue: ${n.s.title}${n.fila ? ' (de la Fila)' : ''}`;
+  el.innerHTML = !n ? '' : n.rnd ? '<small>SIGUE</small>Una al azar 🔀' : `<small>SIGUE${n.fila ? ' (DE LA FILA)' : ''}</small>${esc(n.s.title)}${n.s.artist ? ' · ' + esc(n.s.artist) : ''}`;
 }
-$('#muChips').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) { M.tab = b.dataset.mc; M.lim = MU_PAGE; renderMu(); } });
+function muTab(k) {
+  if (k === 'rnd') {                       // 🔀 Todo aleatorio: suena una al azar y sigue al azar
+    if (!M.songs.length) return;
+    M.rnd = true; LS.set('muRnd', true); M.tab = 'all'; M.q = ''; $('#muQ').value = ''; M.queue = M.songs.slice(); M.hist = [];
+    muPlay(M.songs[Math.floor(Math.random() * M.songs.length)]);
+    toast('🔀 Todo aleatorio.', '', 1800); return;
+  }
+  M.tab = M.tab === k && k !== 'all' ? 'all' : k; M.lim = MU_PAGE; renderMu();
+}
+for (const id of ['#muChips', '#muLh']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (b) muTab(b.dataset.mc); });
+$('#muLh').addEventListener('change', e => { if (e.target.id === 'muFolder') { M.tab = e.target.value ? 'f:' + e.target.value : 'all'; M.lim = MU_PAGE; renderMu(); } });
 $('#muQ').addEventListener('input', e => { M.q = e.target.value.trim(); M.lim = MU_PAGE; renderMu(); });
 $('#muList').addEventListener('click', e => {
   if (e.target.id === 'muMore') { M.lim += MU_PAGE; renderMu(); return; }
@@ -1070,6 +1094,7 @@ function muStep(d) {
   muPlay(next);
 }
 function muStop() {
+  M.full = false; document.body.classList.remove('mufull-on');
   M.active = false; mu.pause(); mu.currentTime = 0;
   document.body.classList.remove('mu-on'); muPaint(); renderMu();
 }
@@ -1084,6 +1109,7 @@ mu.addEventListener('error', () => {
   if (M.errs < 4) setTimeout(() => muStep(1), 1200); else muStop();
 });
 mu.addEventListener('timeupdate', () => {
+  $('#muMiniBar').style.width = mu.duration ? (mu.currentTime / mu.duration * 100).toFixed(1) + '%' : '0';
   if (!M.dragging) { $('#muSeek').value = mu.duration ? Math.round(mu.currentTime / mu.duration * 1000) : 0; $('#muCur').textContent = fmtT(mu.currentTime); }
   if (Date.now() - M.saveT > 5000 && M.cur) { M.saveT = Date.now(); LS.set('muLast', { name: M.cur.name, t: mu.currentTime }); }
 });
@@ -1091,10 +1117,14 @@ $('#muSeek').addEventListener('input', e => { M.dragging = true; if (mu.duration
 $('#muSeek').addEventListener('change', e => { M.dragging = false; if (mu.duration) mu.currentTime = e.target.value / 1000 * mu.duration; });
 function muPaint() {
   const s = M.cur, on = M.active && !mu.paused;
-  $('#muBox').hidden = !s;
-  $('#muMini').hidden = !(s && M.active);
+  if (!s && M.full) { M.full = false; document.body.classList.remove('mufull-on'); }
+  $('#muBox').hidden = !(s && M.full);
+  $('#muMini').hidden = !(s && M.active) || M.full;
+  $('#muVinyl').classList.toggle('on', on);
+  $('#muFrom').textContent = 'Sonando desde · ' + muFromName();
   if (s) {
     $('#muName').textContent = s.title; $('#muMiniName').textContent = s.title;
+    for (const id of ['#muArt', '#muMiniArt']) { $(id).textContent = muIni(s); $(id).style.setProperty('--h', hue(s.artist || s.title)); }
     $('#muSub').textContent = [s.artist, s.folder && s.folder !== s.artist ? '📁 ' + s.folder : ''].filter(Boolean).join(' · ') || 'En tu celular';
     $('#muMiniSt').textContent = on ? '🎵 Sonando' + (s.artist ? ' · ' + s.artist : '') : 'En pausa · toca ▶';
     $('#muDur').textContent = fmtT(mu.duration);
@@ -1123,7 +1153,9 @@ $('#muClose').onclick = muStop;
 $('#muRnd').onclick = () => { M.rnd = !M.rnd; LS.set('muRnd', M.rnd); muPaint(); toast(M.rnd ? '🔀 Aleatorio: activado.' : '🔀 Aleatorio: desactivado (en orden).', '', 2000); };
 $('#muMiniPlay').onclick = e => { e.stopPropagation(); muToggle(); };
 $('#muMiniNext').onclick = e => { e.stopPropagation(); muStep(1); };
-$('#muMini').addEventListener('click', () => document.querySelector('.tabs [data-p=pgMu]').click());
+$('#muMini').addEventListener('click', () => { if (!$('#pgMu').classList.contains('on')) document.querySelector('.tabs [data-p=pgMu]').click(); muFull(true); });
+$('#muFullClose').onclick = () => muFull(false);
+$('#muFullFila').onclick = () => { muFull(false); M.tab = 'fila'; M.lim = MU_PAGE; renderMu(); window.scrollTo(0, 0); };
 if ('mediaSession' in navigator) {        // controles de la notificación cuando suena Mi música
   const ms = navigator.mediaSession, H = (a, f) => { try { ms.setActionHandler(a, f); } catch { } };
   const wrap = a => { const old = MS_H[a]; H(a, d => { if (M.active) { ({ play: () => muPlay(M.cur), pause: () => mu.pause(), stop: muStop, previoustrack: () => muStep(-1), nexttrack: () => muStep(1) })[a](); } else if (old) old(d); }); };
@@ -1152,7 +1184,8 @@ document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () =>
   document.querySelectorAll('.tabs button[data-p]').forEach(x => x.classList.toggle('on', x === b));
   menuOpen(false);
   const ico = b.querySelector('.ico'); $('#menuIco').className = ico.className; $('#menuIco').textContent = ico.textContent;   // el botón Menú muestra dónde estás
-  document.body.classList.toggle('no-mini', b.dataset.p === 'pgYt' || b.dataset.p === 'pgMu');      // en YouTube y Mi música no se muestra la barrita pegada abajo
+  document.body.classList.toggle('no-mini', b.dataset.p === 'pgYt');      // en YouTube no se muestra la barrita pegada abajo (en Mi música sí: abre el reproductor grande)
+  if (M.full && b.dataset.p !== 'pgMu') muFull(false);
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
   if (b.dataset.p === 'pgSearch' && !F.started) { F.started = true; renderChips(); find(); }
   if (b.dataset.p === 'pgYt' && YTD.videos.length) ytWarm().catch(() => { });     // prepara el reproductor mientras eliges

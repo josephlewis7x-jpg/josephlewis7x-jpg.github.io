@@ -79,12 +79,14 @@
     <p class="note">Al terminar un video sigue el siguiente. Con la pantalla apagada el video se detiene (regla de YouTube).</p>
   </section>
   <section class="page" id="pgMu">
-    <div class="phd"><b>Mi música</b><button class="act" id="muDir" aria-label="Elegir carpeta"><i>📁</i>Carpeta</button><button class="act s" id="muFiles" aria-label="Elegir canciones"><i>🎵</i>Canciones</button></div>
-    <div class="mubox" id="muBox" hidden>
-      <div class="mut"><span class="art sm" id="muArt">🎵</span><div class="mt"><b id="muName"></b><small id="muSub"></small></div></div>
+    <div class="phd"><span class="phd-t"><b>Mi música</b><small id="muCount"></small></span><button class="act" id="muDir" aria-label="Elegir carpeta"><i>📁</i>Carpeta</button><button class="act s" id="muFiles" aria-label="Elegir canciones"><i>🎵</i>Canciones</button></div>
+    <!-- reproductor grande (se abre al tocar la barra de abajo) -->
+    <div class="mufull" id="muBox" hidden role="dialog" aria-label="Reproductor de Mi música">
+      <div class="muf-top"><button type="button" id="muFullClose" aria-label="Cerrar el reproductor">⌄ Cerrar</button><span id="muFrom"></span><button type="button" id="muFullFila" aria-label="Ver la Fila">📋</button></div>
+      <div class="vinyl" id="muVinyl"><span class="vlab" id="muArt"></span></div>
+      <div class="muf-t"><b id="muName"></b><small id="muSub"></small></div>
       <input type="range" id="muSeek" min="0" max="1000" value="0" step="1" aria-label="Avance de la canción">
       <div class="mutm"><span id="muCur">0:00</span><span id="muDur">0:00</span></div>
-      <div class="munx" id="muUpNext"></div>
       <div class="ctrl mu">
         <button class="cb sm" id="muRnd" aria-label="Aleatorio">🔀</button>
         <button class="cb" id="muPrev" aria-label="Canción anterior">⏮</button>
@@ -92,6 +94,7 @@
         <button class="cb" id="muNext" aria-label="Canción siguiente">⏭</button>
         <button class="cb sm" id="muClose" aria-label="Detener">⏹</button>
       </div>
+      <div class="munx" id="muUpNext"></div>
     </div>
     <button class="pill go wide" id="muResume" hidden></button>
     
@@ -99,7 +102,8 @@
     <input type="file" id="muInFiles" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden>
     <div class="muload" id="muLoad" hidden><div class="spin"></div><b>Leyendo tus canciones…</b><small>Con muchas canciones el celular tarda unos segundos. No cierres la app.</small><button class="pill" id="muLoadNo">Cancelar</button></div>
     <label class="sbox" id="muSbox" hidden><span aria-hidden="true">🔍</span><input type="search" id="muQ" placeholder="Buscar canción o artista…" autocomplete="off" enterkeyhint="search"></label>
-    <div class="chips" id="muChips"></div>
+    <div class="muqk" id="muChips"></div>
+    <div class="mulh" id="muLh"></div>
     <div class="list" id="muList"></div>
     <div class="empty" id="muEmpty">Toca <b>📁 Carpeta</b> (arriba) y busca la carpeta donde guardas tu música (por ejemplo <b>Music</b> o <b>Download</b>).<br><br>Si tu celular no deja elegir carpetas, usa <b>🎵 Canciones</b> y marca todas.</div>
     <p class="note">Las canciones no se suben a internet: suenan desde tu celular. Por seguridad, el celular pide elegir la carpeta cada vez que abres la app. Sigue sonando con la pantalla apagada.</p>
@@ -127,11 +131,12 @@
   <div class="mt"><b id="miniName"></b><small id="miniSt"></small></div>
   <button class="mbtn" id="miniPlay" aria-label="Reproducir o pausar">▶</button>
 </div>
-<div class="mini" id="muMini" hidden>
-  <span class="art sm mu-ic">🎵</span>
+<div class="mini mumini" id="muMini" hidden role="button" aria-label="Abrir el reproductor">
+  <span class="art sm muini" id="muMiniArt"></span>
   <div class="mt"><b id="muMiniName"></b><small id="muMiniSt"></small></div>
   <button class="mbtn" id="muMiniPlay" aria-label="Reproducir o pausar">▶</button>
   <button class="mbtn sec" id="muMiniNext" aria-label="Siguiente">⏭</button>
+  <span class="mpb"><i id="muMiniBar"></i></span>
 </div>
 
 <button class="fab" id="menuBtn" aria-label="Abrir menú"><span id="menuIco" class="ico i-pgRadio">📻</span><small>Menú</small></button>
