@@ -1341,6 +1341,7 @@ function wlClose(tab) {
   setTimeout(() => { $('#wl').hidden = true; }, 400);
 }
 $('#wl').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) wlClose(b.dataset.go); });
+$('#wlPc').onclick = () => { const u = LS.get('rcUrl', ''); wlClose('pgPc'); if (u) window.open(u, '_blank', 'noopener'); };   // con PC guardada abre el control; si no, va a escanear el QR
 $('#wlLast').onclick = () => { const r = RADIOS.find(x => x.id === LS.get('last', '')); wlClose('pgRadio'); if (r) play(r); };
 
 // ---------- apertura "Toca para entrar" ----------
