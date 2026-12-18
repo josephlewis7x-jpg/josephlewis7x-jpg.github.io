@@ -54,7 +54,7 @@ const prepR = r => ({ ...r, orig: r.url, url: urlFor(r), fq: rdFreq(r), short: r
 let MYR = LS.get('myR', []), MYT = LS.get('myT', []);
 async function loadData(cacheOnly) {
   let d = null;
-  if (!cacheOnly) try { const r = await fetch('datos/radios.json', { cache: 'no-cache' }); if (r.ok) d = await r.json(); } catch { }
+  if (!cacheOnly) try { d = await getData('radios.json'); } catch { }
   const ok = !!(d && Array.isArray(d.radios));
   if (!cacheOnly) SYNC.net = ok;
   if (ok) LS.set('data', d); else d = LS.get('data', { radios: [] });   // sin internet: la última copia
@@ -310,7 +310,7 @@ try { localStorage.removeItem('djm.tvVlc'); localStorage.removeItem('djm.vlcOk')
 const inApp = c => /^https:/i.test(c.url);
 async function loadTv(cacheOnly) {
   let d = null;
-  if (!cacheOnly) try { const r = await fetch('datos/tv.json', { cache: 'no-cache' }); if (r.ok) d = await r.json(); } catch { }
+  if (!cacheOnly) try { d = await getData('tv.json'); } catch { }
   if (d && Array.isArray(d.channels)) LS.set('tv', d); else { d = LS.get('tv', { channels: [] }); if (!cacheOnly) SYNC.net = false; }
   SYNC.tvAt = d.at || 0;
   const pc = d.channels.filter(c => c && c.id && c.url), have = new Set(pc.map(c => c.url));
@@ -327,7 +327,36 @@ function renderSync() {
     (RADIOS.length - (SYNC.pcR || 0) + CHANNELS.length - (SYNC.pcT || 0) > 0
       ? `<br><small>📱 Guardados solo en el celular: ${RADIOS.length - (SYNC.pcR || 0)} radios · ${CHANNELS.length - (SYNC.pcT || 0)} canales</small>` : '');
 }
-async function syncData(manual) {
+// (18/12) Lo último de la PC, casi al instante: se lee directo del repositorio de GitHub (por el código del último envío),
+// sin esperar a que GitHub publique la página (~1 min) ni sus copias guardadas (hasta 10 min). Si falla, se usa la página.
+const FRESH = { sha: '' };
+async function freshSha() {
+  const R = ghRepo(); if (!R) return '';
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const r = await fetch(`https://api.github.com/repos/${R.o}/${R.r}/commits?path=datos&per_page=1`, { cache: 'no-store', signal: ctl.signal });
+    if (!r.ok) return '';
+    const j = await r.json(); return (j && j[0] && j[0].sha) || '';
+  } catch { return ''; } finally { clearTimeout(t); }
+}
+async function getData(name) {
+  const R = ghRepo();
+  if (FRESH.sha && R) try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`https://raw.githubusercontent.com/${R.o}/${R.r}/${FRESH.sha}/datos/${name}`, { signal: ctl.signal }); clearTimeout(t);
+    if (r.ok) return await r.json();
+  } catch { }
+  const r = await fetch('datos/' + name, { cache: 'no-cache' });
+  return r.ok ? await r.json() : null;
+}
+// mientras la app está abierta y en pantalla, cada 2 minutos mira (con una consulta liviana) si la PC mandó algo nuevo
+setInterval(async () => {
+  if (document.visibilityState !== 'visible' || !SYNC.ready) return;
+  const sha = await freshSha();
+  if (sha && sha !== FRESH.sha) { SYNC.last = Date.now(); syncData(false, sha); }
+}, 120000);
+async function syncData(manual, sha) {
+  FRESH.sha = sha || await freshSha() || FRESH.sha;
   const ids = l => new Set(l.map(x => x.id));
   const r0 = ids(RADIOS), t0 = ids(CHANNELS), y0 = ids(YTD.videos), at0 = Math.max(SYNC.at, SYNC.tvAt, SYNC.ytAt || 0);
   if (manual) { $('#syncNow').disabled = true; $('#syncNow').textContent = '🔄 Buscando…'; }
@@ -352,7 +381,7 @@ async function syncData(manual) {
 }
 $('#syncNow').onclick = () => syncData(true);
 document.addEventListener('visibilitychange', () => {        // al volver a la app (estaba en segundo plano), revisa si hay cambios
-  if (document.visibilityState === 'visible' && Date.now() - (SYNC.last || 0) > 10 * 60000) { SYNC.last = Date.now(); syncData(false); }
+  if (document.visibilityState === 'visible' && Date.now() - (SYNC.last || 0) > 60000) { SYNC.last = Date.now(); syncData(false); }
 });
 const tvShort = n => String(n || '').replace(/\s*\((peru|perú)\)\s*/i, ' ').replace(/^America Television$/i, 'América TV').trim();
 function chHtml(c) {
@@ -461,7 +490,7 @@ const Y = { cur: null, tab: LS.get('ytTab', 'rec'), queue: [], player: null, api
 let MYV = LS.get('myV', []);      // videos agregados en el celular (M.11), hasta que la PC los devuelva en su lista
 async function loadYt(cacheOnly) {
   let d = null;
-  if (!cacheOnly) try { const r = await fetch('datos/youtube.json', { cache: 'no-cache' }); if (r.ok) d = await r.json(); } catch { }
+  if (!cacheOnly) try { d = await getData('youtube.json'); } catch { }
   if (d && Array.isArray(d.videos)) LS.set('yt', d); else d = LS.get('yt', null) || { videos: [], cats: [] };
   SYNC.ytAt = d.at || 0;
   YTD = { cats: d.cats || [], videos: (d.videos || []).filter(v => v && /^[\w-]{11}$/.test(v.id)), stats: { ...(d.stats || {}) } };
@@ -474,25 +503,48 @@ async function loadYt(cacheOnly) {
     if (p) p.cats = [...new Set([...(p.cats || []), ...(m.cats || [])])];
     else { YTD.videos.unshift({ id: m.id, title: m.title, artist: m.artist, cats: m.cats || [], mine: true }); if (!YTD.stats[m.id]) YTD.stats[m.id] = [m.at, m.at, 0]; }
   }
-  if (Y.tab !== 'rec' && Y.tab !== 'top' && !YTD.cats.some(c => c.id === Y.tab)) Y.tab = 'rec';
+  if (Y.tab !== 'rec' && Y.tab !== 'top' && Y.tab !== 'fila' && !YTD.cats.some(c => c.id === Y.tab)) Y.tab = 'rec';
 }
 const ytSt = (v, i) => (YTD.stats[v.id] || [0, 0, 0])[i] || 0;   // 0 = primera vez, 1 = última vez, 2 = veces
 const fmtDur = s => s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+// (17/12) Mi Fila de YouTube: los videos que elegiste para que suenen después (solo en el celular, queda guardada)
+Y.fila = LS.get('ytFila', []);
+const filaSave = () => LS.set('ytFila', Y.fila);
+const ytById = id => YTD.videos.find(x => x.id === id);
+function filaAdd(v) {
+  if (!v) return;
+  if (Y.fila.includes(v.id)) { toast(`Ya está en tu Fila (n.º ${Y.fila.indexOf(v.id) + 1}).`, '', 2200); return; }
+  if (!Y.cur) { ytPlay(v); toast(`▶ <b>${esc(v.title)}</b>`, '', 2000); return; }    // si no suena nada, empieza de una vez
+  Y.fila.push(v.id); filaSave(); renderYt(); ytUpShow();
+  toast(`➕ En tu Fila (n.º ${Y.fila.length}): <b>${esc(v.title)}</b>`, '', 2400);
+}
+function ytUpShow() {
+  const v = Y.fila.map(ytById).find(Boolean);
+  $('#ytUp').hidden = !(Y.cur && v);
+  if (v) $('#ytUp').textContent = '⏭ Sigue de tu Fila: ' + v.title + (Y.fila.length > 1 ? ` (+${Y.fila.length - 1} más)` : '');
+}
 function ytShown() {
+  if (Y.tab === 'fila') return Y.fila.map(ytById).filter(Boolean);
   const L = YTD.videos.slice();
   if (Y.tab === 'rec') return L.sort((a, b) => Math.max(ytSt(b, 1), ytSt(b, 0)) - Math.max(ytSt(a, 1), ytSt(a, 0)));
   if (Y.tab === 'top') return L.sort((a, b) => ytSt(b, 2) - ytSt(a, 2) || ytSt(b, 1) - ytSt(a, 1));
   return L.filter(v => (v.cats || []).includes(Y.tab));
 }
 function renderYt() {
-  const tabs = [['rec', 'Recientes'], ['top', 'Más escuchadas'], ...YTD.cats.map(c => [c.id, c.name])];
+  if (YTD.videos.length) Y.fila = Y.fila.filter(id => ytById(id));     // un video que la PC ya quitó, sale de la Fila
+  const nf = Y.fila.length, fila = Y.tab === 'fila';
+  const tabs = [['fila', '📋 Fila' + (nf ? ` (${nf})` : '')], ['rec', 'Recientes'], ['top', 'Más escuchadas'], ...YTD.cats.map(c => [c.id, c.name])];
   $('#ytChips').innerHTML = YTD.videos.length ? tabs.map(([k, t]) => `<button type="button" data-yc="${esc(k)}" class="${Y.tab === k ? 'on' : ''}">${esc(t)}</button>`).join('') : '';
   const L = ytShown();
-  $('#ytList').innerHTML = L.map(v => {
-    const on = Y.cur && Y.cur.id === v.id;
-    return `<button class="ch yt${on ? ' on' : ''}" data-yt="${esc(v.id)}"><span class="art" style="--h:${hue(v.title)}">${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ''}<img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
-      <span class="ct"><b>${esc(v.title || 'Video')}</b><small>${v.mine ? (pcStat('yt', v) === 'ok' ? '📱 Agregado en el celular · ✓ enviado a la PC' : '📱 Agregado en el celular') + (v.artist ? ' · ' : '') : ''}${esc(v.artist || '')}</small></span></button>`;
-  }).join('') || (YTD.videos.length ? '<div class="empty">Esta pestaña no tiene videos.</div>' : '');
+  $('#ytList').innerHTML = (fila && nf ? `<div class="filahd"><span>Mi Fila · ${nf} video${nf > 1 ? 's' : ''}</span><button type="button" data-yclear="1">Vaciar</button></div>` : '') + L.map((v, i) => {
+    const on = Y.cur && Y.cur.id === v.id, q = Y.fila.indexOf(v.id), id = esc(v.id);
+    const side = fila
+      ? `<span class="fa sm" data-yup="${id}" role="button" aria-label="Subir">⬆</span><span class="fa sm" data-yx="${id}" role="button" aria-label="Quitar de la Fila">✕</span>`
+      : `<span class="fa${q >= 0 ? ' in' : ''}" data-yq="${id}" role="button" aria-label="${q >= 0 ? 'En tu Fila' : 'Agregar a la Fila'}">${q >= 0 ? q + 1 : '➕'}</span>`;
+    return `<button class="ch yt${on ? ' on' : ''}" data-yt="${id}">${fila ? `<span class="num">${i + 1}</span>` : ''}<span class="art" style="--h:${hue(v.title)}">${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ''}<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
+      <span class="ct"><b>${esc(v.title || 'Video')}</b><small>${v.mine ? (pcStat('yt', v) === 'ok' ? '📱 Agregado en el celular · ✓ enviado a la PC' : '📱 Agregado en el celular') + (v.artist ? ' · ' : '') : ''}${esc(v.artist || '')}</small></span>${side}</button>`;
+  }).join('') || (fila ? '<div class="empty">Tu Fila está vacía. Toca ➕ al lado de un video para que suene después.</div>'
+    : YTD.videos.length ? '<div class="empty">Esta pestaña no tiene videos.</div>' : '');
   $('#ytEmpty').hidden = !!YTD.videos.length || !SYNC.ready;
 }
 $('#ytChips').addEventListener('click', e => {
@@ -500,6 +552,17 @@ $('#ytChips').addEventListener('click', e => {
   Y.tab = b.dataset.yc; LS.set('ytTab', Y.tab); renderYt();
 });
 $('#ytList').addEventListener('click', e => {
+  const q = e.target.closest('[data-yq],[data-yup],[data-yx],[data-yclear]');
+  if (q) {
+    e.stopPropagation();
+    const d = q.dataset;
+    if (d.yq) filaAdd(ytById(d.yq));
+    else if (d.yup) { const i = Y.fila.indexOf(d.yup); if (i > 0) { Y.fila.splice(i, 1); Y.fila.splice(i - 1, 0, d.yup); } }
+    else if (d.yx) Y.fila = Y.fila.filter(x => x !== d.yx);
+    else if (d.yclear && confirm('¿Vaciar tu Fila?')) Y.fila = [];
+    if (!d.yq) { filaSave(); renderYt(); ytUpShow(); }
+    return;
+  }
   const b = e.target.closest('[data-yt]'); if (!b) return;
   const v = YTD.videos.find(x => x.id === b.dataset.yt); if (!v) return;
   Y.queue = ytShown().map(x => x.id);
@@ -520,7 +583,9 @@ async function ytPlay(v, at) {
   if (T.cur) tvStop();
   muOff();
   Y.cur = v;
-  if (!Y.queue.includes(v.id)) Y.queue = ytShown().map(x => x.id);
+  if (Y.fila.includes(v.id)) { Y.fila = Y.fila.filter(x => x !== v.id); filaSave(); }   // ya está sonando: sale de la Fila
+  if (Y.tab === 'fila' || !Y.queue.includes(v.id)) Y.queue = (Y.tab === 'fila' ? ytShownNoFila() : ytShown()).map(x => x.id);
+  ytUpShow();
   $('#ytBox').hidden = false; $('#ytName').textContent = v.title + (v.artist ? ' · ' + v.artist : '');
   renderYt(); window.scrollTo(0, 0);
   try { await ytWarm(); } catch { toast('⚠ No se pudo abrir YouTube. ¿Hay internet?', 'bad'); return; }
@@ -546,7 +611,13 @@ function ytWarm() {
     });
   })).catch(e => { Y.ready = null; throw e; });
 }
+// cuando la Fila se acaba, sigue con "Recientes" (al tocar un video desde la pestaña Fila)
+function ytShownNoFila() { const t = Y.tab; Y.tab = 'rec'; const L = ytShown(); Y.tab = t; return L; }
 function ytStep(d) {
+  if (d > 0 && Y.fila.length) {          // primero lo que elegiste en tu Fila
+    const v = Y.fila.map(ytById).find(Boolean);
+    if (v) { ytPlay(v); return; }
+  }
   if (!Y.cur || !Y.queue.length) return;
   const i = Y.queue.indexOf(Y.cur.id), id = Y.queue[(i + d + Y.queue.length) % Y.queue.length];
   const v = YTD.videos.find(x => x.id === id); if (v) ytPlay(v);
@@ -554,10 +625,16 @@ function ytStep(d) {
 function ytStop() {
   Y.cur = null;
   try { if (Y.player && Y.player.stopVideo) Y.player.stopVideo(); } catch { }
-  $('#ytBox').hidden = true; renderYt();
+  $('#ytBox').hidden = true; renderYt(); ytUpShow();
 }
 $('#ytPrev').onclick = () => ytStep(-1);
 $('#ytNext').onclick = () => ytStep(1);
+$('#ytQ').onclick = () => {        // agregar a la Fila el video que está sonando (para repetirlo después)
+  if (!Y.cur) return;
+  if (Y.fila.includes(Y.cur.id)) { toast('Ya está en tu Fila.', '', 2000); return; }
+  Y.fila.push(Y.cur.id); filaSave(); renderYt(); ytUpShow();
+  toast(`➕ En tu Fila (n.º ${Y.fila.length}): <b>${esc(Y.cur.title)}</b>`, '', 2400);
+};
 $('#ytStop').onclick = ytStop;
 $('#ytOpen').onclick = () => {
   if (!Y.cur) return;
