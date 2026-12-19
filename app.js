@@ -1369,19 +1369,38 @@ $('#menuClose').onclick = () => menuOpen(false);
 // ---------- botón ◁ atrás del celular ----------
 // Primero cierra lo que esté abierto; si no hay nada, pregunta "¿Cerrar DJ Lewis?".
 // Ojo: Chrome/Brave se saltan las marcas del historial puestas sin un toque, por eso la marca se pone al tocar la pantalla.
-const BACK = { armed: false };
-function backArm() { if (BACK.armed) return; BACK.armed = true; history.pushState({ djg: 1 }, ''); }
+// (18/12) Si el navegador tiene "CloseWatcher" (Chrome/Brave nuevos), el ◁ se atrapa SIN poner marcas en el historial.
+// Así el historial queda de 1 sola página y, al tocar Cerrar, el celular sí deja que la app se cierre del todo (window.close).
+// Si no lo tiene, se usa la marca de antes (y quizá haga falta otro toque de ◁).
+const BACK = { armed: false, cw: 'CloseWatcher' in window, w: null };
+function backArm() {
+  if (BACK.armed) return; BACK.armed = true;
+  if (BACK.cw) {
+    try { BACK.w = new CloseWatcher(); BACK.w.onclose = () => {
+      BACK.w = null; if (!BACK.armed) return;
+      BACK.armed = false; backPressed();
+      if (!document.body.classList.contains('bye-on')) setTimeout(backArm, 0);   // listo para el siguiente ◁ (por ejemplo, cerrar el aviso)
+    }; return; }
+    catch { BACK.cw = false; }
+  }
+  history.pushState({ djg: 1 }, '');
+}
+function backOff() { BACK.armed = false; if (BACK.w) { const w = BACK.w; BACK.w = null; try { w.destroy(); } catch { } } }
 document.addEventListener('click', e => { if (e.isTrusted && !e.target.closest('#byeGo') && !document.body.classList.contains('bye-on')) backArm(); }, true);   // solo toques de verdad
+if (BACK.cw) backArm();                   // el primero se puede poner sin toque
 window.addEventListener('popstate', () => {
-  if (!BACK.armed) return;
+  if (BACK.cw || !BACK.armed) return;
   BACK.armed = false;
+  backPressed();
+});
+function backPressed() {
   const dlg = [...document.querySelectorAll('.dlg')].find(d => !d.hidden);
   if (dlg) { const b = dlg.querySelector('#byeNo,#vlcNo,#yaNo,#howOk'); if (b) b.click(); else dlg.hidden = true; return; }
   if (M.full) { muFull(false); return; }               // (la marca vuelve con tu próximo toque)
   if (!$('#sheet').hidden) { closeSheet(); return; }
   if ($('#menu').classList.contains('open')) { menuOpen(false); return; }
   byeAsk();
-});
+}
 function nowName() {
   if (M.active && !mu.paused && M.cur) return M.cur.title;
   if (P.cur && (P.state === 'live' || P.state === 'wait')) return P.cur.short;
@@ -1412,13 +1431,8 @@ function byeShow() {
     n--; if (n > 0) { tick(); return; }
     clearInterval(t); BYE_SND.pause();
     try { window.close(); } catch { }
-    // si el celular no deja que una página se cierre sola, queda oscura y un toque de ◁ atrás la cierra
-    setTimeout(() => {
-      w.classList.add('dark');
-      $('#wlHi').textContent = 'Toca ◁ atrás para salir';
-      $('#wlStats').innerHTML = '<span>DJ Lewis ya se detuvo.</span>';
-      $('#wlTip').textContent = '';
-    }, 500);
+    // (por si un celular viejo no la deja cerrarse: queda oscura, sin más avisos)
+    setTimeout(() => { w.classList.add('dark'); $('#wlStats').innerHTML = ''; $('#wlTip').textContent = ''; }, 500);
   }, 1000);
 }
 $('#byeNo').onclick = () => { $('#byeDlg').hidden = true; };
@@ -1426,6 +1440,7 @@ $('#byeGo').onclick = () => {
   $('#byeDlg').hidden = true;
   LS.set('now', null);                                        // cerraste a propósito: al volver, entra normal
   try { if (P.state === 'live' || P.state === 'wait') toggle(); if (T.cur) tvStop(); if (Y.cur) ytStop(); if (M.active) muStop(); } catch { }
+  backOff();                                                  // ya no se atrapa el ◁: la app se va a cerrar
   byeShow();
 };
 
