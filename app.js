@@ -558,6 +558,7 @@ function renderYt() {
   const tabs = [['fila', `<span class="ti">☰${TXT}</span> Fila` + (nf ? ` (${nf})` : '')], ['rec', 'Recientes'], ['top', `<span class="ti">★${TXT}</span> Más oídas`]];
   $('#ytChips').innerHTML = YTD.videos.length ? tabs.map(([k, t]) => `<button type="button" data-yc="${esc(k)}" class="${Y.tab === k ? 'on' : ''}">${t}</button>`).join('') : '';
   renderYtGen();
+  $('#ytTop').hidden = !YTD.videos.length;
   const L = ytShown();
   $('#ytList').innerHTML = (fila && nf ? `<div class="filahd"><span>Mi Fila · ${nf} video${nf > 1 ? 's' : ''}</span><button type="button" data-yclear="1">Vaciar</button></div>` : '') + L.map((v, i) => {
     const on = Y.cur && Y.cur.id === v.id, q = Y.fila.indexOf(v.id), id = esc(v.id);

@@ -341,3 +341,14 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 .ytgen .glist small { color: var(--muted); font-size: 12px; }
 .ch.yt .ct b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
 .ch.yt .ct small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* (18/12) YouTube: pestañas y Géneros arriba y fijas; el video debajo (ya no fijo) con botones más delgados */
+.ytsticky { position: sticky; top: 53px; z-index: 4; background: var(--bg); margin: -12px -12px 10px; padding: 10px 12px 8px; border-bottom: 1px solid var(--line); }
+.ytsticky[hidden] { display: none; }
+.ytsticky .chips { margin-bottom: 8px; }
+.ytsticky .ytgen { margin-bottom: 0; }
+.ytsticky .ytgen .glist { max-height: 55vh; overflow-y: auto; }
+#ytBox { position: static; margin: 0 -12px 10px; }
+#ytBox .tvbar { gap: 5px; padding: 6px 10px 0; flex-wrap: nowrap; justify-content: space-between; }
+#ytBox .tvbar .pill { padding: 4px 8px; font-size: 12px; border-radius: 14px; white-space: nowrap; }
+#ytBox .ytname { padding-top: 6px; font-size: 13px; }

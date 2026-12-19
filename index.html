@@ -62,6 +62,10 @@
     <p class="note"><span class="tag in">Aquí</span> se ve dentro de DJ Lewis. <span class="tag vlc">VLC</span> se abre en la app VLC del celular (gratis).</p>
   </section>
   <section class="page" id="pgYt">
+    <div class="ytsticky" id="ytTop">
+      <div class="chips yttabs" id="ytChips"></div>
+      <div class="ytgen" id="ytGen"></div>
+    </div>
     <div class="tvbox" id="ytBox" hidden>
       <div class="ytframe"><div id="ytPlayer"></div></div>
       <div class="ytname" id="ytName"></div>
@@ -70,13 +74,11 @@
         <button class="pill" id="ytPrev">⏮ Anterior</button>
         <button class="pill" id="ytNext">Siguiente ⏭</button>
         <button class="pill" id="ytQ" aria-label="Agregar a la Fila">➕ Fila</button>
-        <button class="pill" id="ytOpen">Abrir en YouTube</button>
+        <button class="pill" id="ytOpen" aria-label="Abrir en YouTube">YouTube ↗</button>
         <button class="pill" id="ytStop" aria-label="Cerrar video">✕</button>
       </div>
     </div>
     <div class="phd"><b>Mis videos</b><button class="act" id="ytAdd" aria-label="Agregar video"><i>➕</i>Agregar</button></div>
-    <div class="chips yttabs" id="ytChips"></div>
-    <div class="ytgen" id="ytGen"></div>
     <div class="list" id="ytList"></div>
     <div class="empty" id="ytEmpty" hidden>Todavía no hay videos. En la PC guarda videos en ▶ YouTube y luego toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
     <p class="note">Al terminar un video sigue el siguiente. Con la pantalla apagada el video se detiene (regla de YouTube).</p>
