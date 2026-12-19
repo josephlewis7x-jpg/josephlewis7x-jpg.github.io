@@ -521,7 +521,7 @@ function filaAdd(v) {
 function ytUpShow() {
   const v = Y.fila.map(ytById).find(Boolean);
   $('#ytUp').hidden = !(Y.cur && v);
-  if (v) $('#ytUp').textContent = '⏭ Sigue de tu Fila: ' + v.title + (Y.fila.length > 1 ? ` (+${Y.fila.length - 1} más)` : '');
+  if (v) $('#ytUp').textContent = '⏭ Sigue de tu Fila: ' + ytNice(v.title) + (Y.fila.length > 1 ? ` (+${Y.fila.length - 1} más)` : '');
 }
 function ytShown() {
   if (Y.tab === 'fila') return Y.fila.map(ytById).filter(Boolean);
@@ -530,11 +530,34 @@ function ytShown() {
   if (Y.tab === 'top') return L.sort((a, b) => ytSt(b, 2) - ytSt(a, 2) || ytSt(b, 1) - ytSt(a, 1));
   return L.filter(v => (v.cats || []).includes(Y.tab));
 }
+// (18/12) Títulos más ordenados: los que vienen TODO EN MAYÚSCULAS se ven en letra normal; el canal sin "- Topic"
+const YT_SMALL = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'en', 'a', 'al', 'mi', 'tu', 'con', 'por', 'para', 'que', 'un', 'una', 'o', 'ft', 'feat']);
+function ytNice(t) {
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  const up = (t.match(/\p{Lu}/gu) || []).length, lo = (t.match(/\p{Ll}/gu) || []).length;
+  if (up < 4 || up < lo * 2) return t;                       // ya tiene minúsculas: se deja como está
+  return t.toLowerCase().replace(/[\p{L}\d']+/gu, (w, i) => {
+    if (i > 0 && YT_SMALL.has(w) && !/[-–(\[:|]\s*$/.test(t.slice(0, i))) return w;
+    if (/^(dj|mc|tv|hd|vip|ii|iii|iv)$/.test(w)) return w.toUpperCase();
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  });
+}
+const ytArt = a => ytNice(String(a || '').replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, ''));
+const ytCount = id => YTD.videos.filter(v => (v.cats || []).includes(id)).length;
+const TXT = '\uFE0E';                                         // que ★ ♫ se vean como letra (con el color de la app), no como emoji amarillo
+function renderYtGen() {
+  const g = YTD.cats.find(c => c.id === Y.tab), box = $('#ytGen');
+  if (!YTD.videos.length || !YTD.cats.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<button type="button" class="gbtn${g ? ' on' : ''}${Y.genOpen ? ' open' : ''}" data-ygen="1" aria-expanded="${!!Y.genOpen}">
+      <span class="gi">♫${TXT}</span><span class="gt">${g ? esc(g.name) : 'Géneros'} <small>${g ? ytCount(g.id) + ' videos' : '(' + YTD.cats.length + ')'}</small></span><span class="ga">${Y.genOpen ? '▴' : '▾'}</span></button>`
+    + (Y.genOpen ? `<div class="glist">${YTD.cats.map(c => `<button type="button" data-yg="${esc(c.id)}" class="${c.id === Y.tab ? 'on' : ''}"><span class="gi">♪${TXT}</span><span class="gt">${esc(c.name)}</span><small>${ytCount(c.id)}</small></button>`).join('')}</div>` : '');
+}
 function renderYt() {
   if (YTD.videos.length) Y.fila = Y.fila.filter(id => ytById(id));     // un video que la PC ya quitó, sale de la Fila
   const nf = Y.fila.length, fila = Y.tab === 'fila';
-  const tabs = [['fila', '📋 Fila' + (nf ? ` (${nf})` : '')], ['rec', 'Recientes'], ['top', 'Más escuchadas'], ...YTD.cats.map(c => [c.id, c.name])];
-  $('#ytChips').innerHTML = YTD.videos.length ? tabs.map(([k, t]) => `<button type="button" data-yc="${esc(k)}" class="${Y.tab === k ? 'on' : ''}">${esc(t)}</button>`).join('') : '';
+  const tabs = [['fila', `<span class="ti">☰${TXT}</span> Fila` + (nf ? ` (${nf})` : '')], ['rec', 'Recientes'], ['top', `<span class="ti">★${TXT}</span> Más oídas`]];
+  $('#ytChips').innerHTML = YTD.videos.length ? tabs.map(([k, t]) => `<button type="button" data-yc="${esc(k)}" class="${Y.tab === k ? 'on' : ''}">${t}</button>`).join('') : '';
+  renderYtGen();
   const L = ytShown();
   $('#ytList').innerHTML = (fila && nf ? `<div class="filahd"><span>Mi Fila · ${nf} video${nf > 1 ? 's' : ''}</span><button type="button" data-yclear="1">Vaciar</button></div>` : '') + L.map((v, i) => {
     const on = Y.cur && Y.cur.id === v.id, q = Y.fila.indexOf(v.id), id = esc(v.id);
@@ -542,14 +565,19 @@ function renderYt() {
       ? `<span class="fa sm" data-yup="${id}" role="button" aria-label="Subir">⬆</span><span class="fa sm" data-yx="${id}" role="button" aria-label="Quitar de la Fila">✕</span>`
       : `<span class="fa${q >= 0 ? ' in' : ''}" data-yq="${id}" role="button" aria-label="${q >= 0 ? 'En tu Fila' : 'Agregar a la Fila'}">${q >= 0 ? q + 1 : '➕'}</span>`;
     return `<button class="ch yt${on ? ' on' : ''}" data-yt="${id}">${fila ? `<span class="num">${i + 1}</span>` : ''}<span class="art" style="--h:${hue(v.title)}">${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ''}<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
-      <span class="ct"><b>${esc(v.title || 'Video')}</b><small>${v.mine ? (pcStat('yt', v) === 'ok' ? '📱 Agregado en el celular · ✓ enviado a la PC' : '📱 Agregado en el celular') + (v.artist ? ' · ' : '') : ''}${esc(v.artist || '')}</small></span>${side}</button>`;
+      <span class="ct"><b>${esc(ytNice(v.title) || 'Video')}</b><small>${v.mine ? (pcStat('yt', v) === 'ok' ? '📱 Agregado en el celular · ✓ enviado a la PC' : '📱 Agregado en el celular') + (v.artist ? ' · ' : '') : ''}${esc(ytArt(v.artist))}</small></span>${side}</button>`;
   }).join('') || (fila ? '<div class="empty">Tu Fila está vacía. Toca ➕ al lado de un video para que suene después.</div>'
     : YTD.videos.length ? '<div class="empty">Esta pestaña no tiene videos.</div>' : '');
   $('#ytEmpty').hidden = !!YTD.videos.length || !SYNC.ready;
 }
 $('#ytChips').addEventListener('click', e => {
   const b = e.target.closest('[data-yc]'); if (!b) return;
-  Y.tab = b.dataset.yc; LS.set('ytTab', Y.tab); renderYt();
+  Y.tab = b.dataset.yc; Y.genOpen = false; LS.set('ytTab', Y.tab); renderYt();
+});
+$('#ytGen').addEventListener('click', e => {
+  const g = e.target.closest('[data-yg]');
+  if (g) { Y.tab = g.dataset.yg; Y.genOpen = false; LS.set('ytTab', Y.tab); renderYt(); scrollTo(0, 0); return; }
+  if (e.target.closest('[data-ygen]')) { Y.genOpen = !Y.genOpen; renderYtGen(); }
 });
 $('#ytList').addEventListener('click', e => {
   const q = e.target.closest('[data-yq],[data-yup],[data-yx],[data-yclear]');
@@ -586,7 +614,7 @@ async function ytPlay(v, at) {
   if (Y.fila.includes(v.id)) { Y.fila = Y.fila.filter(x => x !== v.id); filaSave(); }   // ya está sonando: sale de la Fila
   if (Y.tab === 'fila' || !Y.queue.includes(v.id)) Y.queue = (Y.tab === 'fila' ? ytShownNoFila() : ytShown()).map(x => x.id);
   ytUpShow();
-  $('#ytBox').hidden = false; $('#ytName').textContent = v.title + (v.artist ? ' · ' + v.artist : '');
+  $('#ytBox').hidden = false; $('#ytName').textContent = ytNice(v.title) + (v.artist ? ' · ' + ytArt(v.artist) : '');
   renderYt(); window.scrollTo(0, 0);
   try { await ytWarm(); } catch { toast('⚠ No se pudo abrir YouTube. ¿Hay internet?', 'bad'); return; }
   if (Y.cur !== v) return;
