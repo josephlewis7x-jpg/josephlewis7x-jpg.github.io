@@ -78,7 +78,7 @@
         <button class="pill" id="ytStop" aria-label="Cerrar video">✕</button>
       </div>
     </div>
-    <div class="phd"><b>Mis videos</b><button class="act" id="ytAdd" aria-label="Agregar video"><i>➕</i>Agregar</button></div>
+    <div class="phd" style="display:none"><b>Mis videos</b><button class="act" id="ytAdd" aria-label="Agregar video"><i>➕</i>Agregar</button></div>
     <div class="list" id="ytList"></div>
     <div class="empty" id="ytEmpty" hidden>Todavía no hay videos. En la PC guarda videos en ▶ YouTube y luego toca 📱 → 🌎 DJ Lewis Móvil → 📲 Enviar al celular.</div>
     <p class="note">Al terminar un video sigue el siguiente. Con la pantalla apagada el video se detiene (regla de YouTube).</p>
@@ -256,7 +256,7 @@
       <button data-go="pgMu"><span class="ico i-pgMu">🎵</span>Mi música<small>del celular</small></button>
     </div>
     <button class="wl-pc" id="wlPc"><span class="ico i-pgPc">🖥</span><span><b>Controlar la PC</b><small>DJ Lewis de la PC, desde aquí</small></span></button>
-    <div class="wl-tip">Elige una opción para entrar</div>
+    <div class="wl-tip" id="wlTip">Elige una opción para entrar</div>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>

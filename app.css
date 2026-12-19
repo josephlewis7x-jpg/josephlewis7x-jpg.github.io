@@ -352,3 +352,28 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 #ytBox .tvbar { gap: 5px; padding: 6px 10px 0; flex-wrap: nowrap; justify-content: space-between; }
 #ytBox .tvbar .pill { padding: 4px 8px; font-size: 12px; border-radius: 14px; white-space: nowrap; }
 #ytBox .ytname { padding-top: 6px; font-size: 13px; }
+
+/* (18/12) YouTube: botón Agregar en la fila de pestañas y Fila que se ordena arrastrando ≡ o con ▲ ▼ */
+.chips.yttabs button.add { color: var(--pink2); border-color: var(--pink); }
+.ch.yt .hdl { width: 22px; flex: none; text-align: center; font-size: 20px; color: var(--muted); touch-action: none; cursor: grab; user-select: none; padding: 8px 0; margin: -8px 0; }
+.ch.yt .num { width: 16px; }
+#ytList .ch.yt { transition: transform .15s; }
+#ytList .ch.yt.drag { transition: none; position: relative; z-index: 3; background: var(--card2); outline: 2px solid var(--pink); box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+.ch.yt .fa.sm { width: 30px; height: 30px; font-size: 12px; }
+.ch.yt.fl { gap: 6px; padding-left: 4px; padding-right: 6px; }
+.ch.yt.fl .art { width: 54px; min-width: 54px; height: 36px; }
+.ch.yt.fl .fa.sm { width: 26px; height: 26px; font-size: 11px; }
+.ch.yt.fl .ct b { font-size: 13.5px; }
+
+/* (18/12) Despedida de 5 segundos (usa la portada: parlante, logo y woofer) y pantalla oscura si el celular no deja cerrarla */
+.wl.bye .wl-main, .wl.bye .wl-go, .wl.bye .wl-pc { display: none !important; }
+.wl.bye .wl-hi { font-size: 24px; font-weight: 600; margin-top: 6px; }
+.wl.bye .wl-stats { margin-bottom: 0; }
+.wl.bye .wl-tip { font-size: 14px; color: #dfe6ff; bottom: calc(40px + env(safe-area-inset-bottom)); }
+.wl.bye .wl-tip b { color: var(--pink2); }
+.bye-bar { display: block; width: 160px; height: 5px; margin: 10px auto 0; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+.bye-bar i { display: block; height: 100%; background: var(--grad); transition: width 1s linear; }
+.wl.bye.dark { background: #03050f; }
+.wl.bye.dark .wl-woofer, .wl.bye.dark .wl-eq { display: none; }
+.wl.bye.dark .dja, .wl.bye.dark .bt { opacity: .5; }
+.wl.bye.dark .wl-hi { font-size: 19px; }

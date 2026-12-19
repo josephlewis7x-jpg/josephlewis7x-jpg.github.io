@@ -503,7 +503,7 @@ async function loadYt(cacheOnly) {
     if (p) p.cats = [...new Set([...(p.cats || []), ...(m.cats || [])])];
     else { YTD.videos.unshift({ id: m.id, title: m.title, artist: m.artist, cats: m.cats || [], mine: true }); if (!YTD.stats[m.id]) YTD.stats[m.id] = [m.at, m.at, 0]; }
   }
-  if (Y.tab !== 'rec' && Y.tab !== 'top' && Y.tab !== 'fila' && !YTD.cats.some(c => c.id === Y.tab)) Y.tab = 'rec';
+  if (Y.tab !== 'rec' && Y.tab !== 'fila' && !YTD.cats.some(c => c.id === Y.tab)) Y.tab = 'rec';     // (18/12) 'top' (Más oídas) ya no existe
 }
 const ytSt = (v, i) => (YTD.stats[v.id] || [0, 0, 0])[i] || 0;   // 0 = primera vez, 1 = última vez, 2 = veces
 const fmtDur = s => s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
@@ -526,8 +526,7 @@ function ytUpShow() {
 function ytShown() {
   if (Y.tab === 'fila') return Y.fila.map(ytById).filter(Boolean);
   const L = YTD.videos.slice();
-  if (Y.tab === 'rec') return L.sort((a, b) => Math.max(ytSt(b, 1), ytSt(b, 0)) - Math.max(ytSt(a, 1), ytSt(a, 0)));
-  if (Y.tab === 'top') return L.sort((a, b) => ytSt(b, 2) - ytSt(a, 2) || ytSt(b, 1) - ytSt(a, 1));
+  if (Y.tab === 'rec') return L.sort((a, b) => ytSt(b, 0) - ytSt(a, 0));     // Todos: primero los últimos que agregaste
   return L.filter(v => (v.cats || []).includes(Y.tab));
 }
 // (18/12) Títulos más ordenados: los que vienen TODO EN MAYÚSCULAS se ven en letra normal; el canal sin "- Topic"
@@ -555,23 +554,24 @@ function renderYtGen() {
 function renderYt() {
   if (YTD.videos.length) Y.fila = Y.fila.filter(id => ytById(id));     // un video que la PC ya quitó, sale de la Fila
   const nf = Y.fila.length, fila = Y.tab === 'fila';
-  const tabs = [['fila', `<span class="ti">☰${TXT}</span> Fila` + (nf ? ` (${nf})` : '')], ['rec', 'Recientes'], ['top', `<span class="ti">★${TXT}</span> Más oídas`]];
-  $('#ytChips').innerHTML = YTD.videos.length ? tabs.map(([k, t]) => `<button type="button" data-yc="${esc(k)}" class="${Y.tab === k ? 'on' : ''}">${t}</button>`).join('') : '';
+  const tabs = [['fila', `<span class="ti">☰${TXT}</span> Fila` + (nf ? ` (${nf})` : '')], ['rec', 'Todos']];
+  $('#ytChips').innerHTML = (YTD.videos.length ? tabs.map(([k, t]) => `<button type="button" data-yc="${esc(k)}" class="${Y.tab === k ? 'on' : ''}">${t}</button>`).join('') : '')
+    + '<button type="button" class="add" data-yadd="1" aria-label="Agregar video"><span class="ti">＋</span> Agregar</button>';
   renderYtGen();
-  $('#ytTop').hidden = !YTD.videos.length;
   const L = ytShown();
-  $('#ytList').innerHTML = (fila && nf ? `<div class="filahd"><span>Mi Fila · ${nf} video${nf > 1 ? 's' : ''}</span><button type="button" data-yclear="1">Vaciar</button></div>` : '') + L.map((v, i) => {
+  $('#ytList').innerHTML = (fila && nf ? `<div class="filahd"><span>Arrastra ≡ o usa ▲ ▼ para cambiar el turno</span><button type="button" data-yclear="1">Vaciar</button></div>` : '') + L.map((v, i) => {
     const on = Y.cur && Y.cur.id === v.id, q = Y.fila.indexOf(v.id), id = esc(v.id);
     const side = fila
-      ? `<span class="fa sm" data-yup="${id}" role="button" aria-label="Subir">⬆</span><span class="fa sm" data-yx="${id}" role="button" aria-label="Quitar de la Fila">✕</span>`
+      ? `<span class="fa sm" data-yup="${id}" role="button" aria-label="Subir un turno">▲</span><span class="fa sm" data-ydn="${id}" role="button" aria-label="Bajar un turno">▼</span><span class="fa sm" data-yx="${id}" role="button" aria-label="Quitar de la Fila">✕</span>`
       : `<span class="fa${q >= 0 ? ' in' : ''}" data-yq="${id}" role="button" aria-label="${q >= 0 ? 'En tu Fila' : 'Agregar a la Fila'}">${q >= 0 ? q + 1 : '➕'}</span>`;
-    return `<button class="ch yt${on ? ' on' : ''}" data-yt="${id}">${fila ? `<span class="num">${i + 1}</span>` : ''}<span class="art" style="--h:${hue(v.title)}">${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ''}<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
+    return `<button class="ch yt${fila ? ' fl' : ''}${on ? ' on' : ''}" data-yt="${id}">${fila ? `<span class="hdl" data-ydrag="${id}" role="button" aria-label="Arrastrar para cambiar el turno">≡</span><span class="num">${i + 1}</span>` : ''}<span class="art" style="--h:${hue(v.title)}">${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ''}<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
       <span class="ct"><b>${esc(ytNice(v.title) || 'Video')}</b><small>${v.mine ? (pcStat('yt', v) === 'ok' ? '📱 Agregado en el celular · ✓ enviado a la PC' : '📱 Agregado en el celular') + (v.artist ? ' · ' : '') : ''}${esc(ytArt(v.artist))}</small></span>${side}</button>`;
   }).join('') || (fila ? '<div class="empty">Tu Fila está vacía. Toca ➕ al lado de un video para que suene después.</div>'
     : YTD.videos.length ? '<div class="empty">Esta pestaña no tiene videos.</div>' : '');
   $('#ytEmpty').hidden = !!YTD.videos.length || !SYNC.ready;
 }
 $('#ytChips').addEventListener('click', e => {
+  if (e.target.closest('[data-yadd]')) { yaOpen(''); return; }
   const b = e.target.closest('[data-yc]'); if (!b) return;
   Y.tab = b.dataset.yc; Y.genOpen = false; LS.set('ytTab', Y.tab); renderYt();
 });
@@ -580,13 +580,49 @@ $('#ytGen').addEventListener('click', e => {
   if (g) { Y.tab = g.dataset.yg; Y.genOpen = false; LS.set('ytTab', Y.tab); renderYt(); scrollTo(0, 0); return; }
   if (e.target.closest('[data-ygen]')) { Y.genOpen = !Y.genOpen; renderYtGen(); }
 });
+// (18/12) Fila: arrastrar un video desde sus rayitas ≡ para cambiar su turno
+let YDR = null;
+$('#ytList').addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-ydrag]'); if (!h || Y.tab !== 'fila') return;
+  e.preventDefault(); e.stopPropagation();
+  const rows = [...$('#ytList').querySelectorAll('.ch.yt')], row = h.closest('.ch.yt'), from = rows.indexOf(row);
+  const mids = rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; });
+  YDR = { id: h.dataset.ydrag, rows, row, from, to: from, y0: e.clientY, mids, step: rows.length > 1 ? mids[1] - mids[0] : row.offsetHeight };
+  row.classList.add('drag');
+  try { h.setPointerCapture(e.pointerId); } catch { }
+});
+$('#ytList').addEventListener('pointermove', e => {
+  if (!YDR) return;
+  const D = YDR, dy = e.clientY - D.y0, c = D.mids[D.from] + dy;
+  D.row.style.transform = `translateY(${dy}px)`;
+  D.to = D.mids.filter((m, i) => i !== D.from && m < c).length;
+  D.rows.forEach((r, i) => {
+    if (i === D.from) return;
+    const s = D.from < D.to && i > D.from && i <= D.to ? -D.step : D.from > D.to && i >= D.to && i < D.from ? D.step : 0;
+    r.style.transform = s ? `translateY(${s}px)` : '';
+  });
+});
+function ytDragEnd() {
+  if (!YDR) return;
+  const D = YDR; YDR = null;
+  D.rows.forEach(r => { r.style.transform = ''; r.classList.remove('drag'); });
+  if (D.to !== D.from) {
+    const i = Y.fila.indexOf(D.id);
+    if (i >= 0) { Y.fila.splice(i, 1); Y.fila.splice(D.to, 0, D.id); filaSave(); toast(`Turno n.º ${D.to + 1}: <b>${esc(ytNice((ytById(D.id) || {}).title))}</b>`, '', 1800); }
+  }
+  renderYt(); ytUpShow();
+}
+$('#ytList').addEventListener('pointerup', ytDragEnd);
+$('#ytList').addEventListener('pointercancel', ytDragEnd);
 $('#ytList').addEventListener('click', e => {
-  const q = e.target.closest('[data-yq],[data-yup],[data-yx],[data-yclear]');
+  if (e.target.closest('[data-ydrag]')) { e.stopPropagation(); return; }     // las rayitas ≡ solo sirven para arrastrar
+  const q = e.target.closest('[data-yq],[data-yup],[data-ydn],[data-yx],[data-yclear]');
   if (q) {
     e.stopPropagation();
     const d = q.dataset;
     if (d.yq) filaAdd(ytById(d.yq));
     else if (d.yup) { const i = Y.fila.indexOf(d.yup); if (i > 0) { Y.fila.splice(i, 1); Y.fila.splice(i - 1, 0, d.yup); } }
+    else if (d.ydn) { const i = Y.fila.indexOf(d.ydn); if (i >= 0 && i < Y.fila.length - 1) { Y.fila.splice(i, 1); Y.fila.splice(i + 1, 0, d.ydn); } }
     else if (d.yx) Y.fila = Y.fila.filter(x => x !== d.yx);
     else if (d.yclear && confirm('¿Vaciar tu Fila?')) Y.fila = [];
     if (!d.yq) { filaSave(); renderYt(); ytUpShow(); }
@@ -1335,7 +1371,7 @@ $('#menuClose').onclick = () => menuOpen(false);
 // Ojo: Chrome/Brave se saltan las marcas del historial puestas sin un toque, por eso la marca se pone al tocar la pantalla.
 const BACK = { armed: false };
 function backArm() { if (BACK.armed) return; BACK.armed = true; history.pushState({ djg: 1 }, ''); }
-document.addEventListener('click', e => { if (e.isTrusted && !e.target.closest('#byeGo')) backArm(); }, true);   // solo toques de verdad
+document.addEventListener('click', e => { if (e.isTrusted && !e.target.closest('#byeGo') && !document.body.classList.contains('bye-on')) backArm(); }, true);   // solo toques de verdad
 window.addEventListener('popstate', () => {
   if (!BACK.armed) return;
   BACK.armed = false;
@@ -1357,14 +1393,40 @@ function byeAsk() {
   const n = nowName();
   $('#byeTxt').innerHTML = n ? `Está sonando <b>${esc(n)}</b>. Si cierras, se detiene.` : 'Puedes volver cuando quieras.';
   $('#byeDlg').hidden = false;
+  BYE_SND.load();                                             // que la música de despedida ya esté lista
+}
+// (18/12) Despedida como la de la PC, pero de 5 segundos: el parlante, "¡Hasta pronto!" y la música; luego intenta cerrarse
+const BYE_SND = new Audio('sfx/despedida.mp3'); BYE_SND.volume = 0.8; BYE_SND.preload = 'none';
+function byeShow() {
+  document.body.classList.add('bye-on');
+  const w = $('#wl');
+  w.classList.remove('out', 'dark'); w.classList.add('bye'); w.setAttribute('aria-label', 'Despedida de DJ Lewis');
+  $('#wlHi').textContent = '¡Hasta pronto! 👋';
+  $('#wlStats').innerHTML = '<span>Tu Fila y tus listas quedaron guardadas.</span>';
+  w.hidden = false; wlPlace(); addEventListener('resize', wlPlace);
+  BYE_SND.currentTime = 0; BYE_SND.play().catch(() => { });
+  let n = 5;
+  const tick = () => { $('#wlTip').innerHTML = `Se cierra en <b>${n}</b> segundo${n > 1 ? 's' : ''}…<span class="bye-bar"><i style="width:${(5 - n) * 20}%"></i></span>`; };
+  tick();
+  const t = setInterval(() => {
+    n--; if (n > 0) { tick(); return; }
+    clearInterval(t); BYE_SND.pause();
+    try { window.close(); } catch { }
+    // si el celular no deja que una página se cierre sola, queda oscura y un toque de ◁ atrás la cierra
+    setTimeout(() => {
+      w.classList.add('dark');
+      $('#wlHi').textContent = 'Toca ◁ atrás para salir';
+      $('#wlStats').innerHTML = '<span>DJ Lewis ya se detuvo.</span>';
+      $('#wlTip').textContent = '';
+    }, 500);
+  }, 1000);
 }
 $('#byeNo').onclick = () => { $('#byeDlg').hidden = true; };
 $('#byeGo').onclick = () => {
   $('#byeDlg').hidden = true;
   LS.set('now', null);                                        // cerraste a propósito: al volver, entra normal
   try { if (P.state === 'live' || P.state === 'wait') toggle(); if (T.cur) tvStop(); if (Y.cur) ytStop(); if (M.active) muStop(); } catch { }
-  try { window.close(); } catch { }
-  setTimeout(() => toast('Toca ◁ atrás una vez más para cerrar.', '', 4000), 300);   // si el celular no deja cerrarla sola
+  byeShow();
 };
 
 // ---------- seguir donde estabas: recuerda qué sonaba (radio, TV o YouTube) ----------
