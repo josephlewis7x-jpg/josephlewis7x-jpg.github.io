@@ -386,3 +386,10 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
   #pgYt.playing #ytList { grid-column: 2; grid-row: 2; max-height: calc(100vh - 180px); overflow-y: auto; padding-right: 4px; }
   #pgYt.playing .note { grid-row: 3; }
 }
+
+/* (20/12) ℹ Sistema */
+#siDlg .si-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line, #ffffff18); font-size: 14px; }
+#siDlg .si-row span { color: var(--muted); flex: none; }
+#siDlg .si-row b { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: right; }
+#siDlg .si-row .pill { flex: none; padding: 6px 10px; }
+#siDlg .si-note { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.4; }

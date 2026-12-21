@@ -1368,6 +1368,20 @@ function menuOpen(on) {
 $('#menuBtn').onclick = () => menuOpen(!$('#menu').classList.contains('open'));
 $('#menuBg').onclick = () => menuOpen(false);
 $('#menuClose').onclick = () => menuOpen(false);
+// (20/12) ℹ Sistema: versión y enlace de la app (para la laptop o la TV)
+$('#menuInfo').onclick = async () => {
+  menuOpen(false);
+  const url = location.origin + '/';
+  $('#siUrl').textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  $('#siDlg').hidden = false;
+  try { const t = await (await fetch('sw.js', { cache: 'no-store' })).text(); const m = t.match(/VER\s*=\s*'([^']+)'/); if (m) $('#siVer').textContent = m[1]; } catch { }
+};
+$('#siCopy').onclick = async () => {
+  const url = location.origin + '/';
+  try { await navigator.clipboard.writeText(url); toast('📋 Enlace copiado'); }
+  catch { try { await navigator.share({ title: 'DJ Lewis', url }); } catch { } }
+};
+$('#siOk').onclick = () => { $('#siDlg').hidden = true; };
 
 // ---------- botón ◁ atrás del celular ----------
 // Primero cierra lo que esté abierto; si no hay nada, pregunta "¿Cerrar DJ Lewis?".

@@ -171,6 +171,7 @@
   <button data-p="pgSearch"><span class="ico i-pgSearch">🔍</span>Buscar</button>
   <button data-p="pgSync"><span class="ico i-pgSync">🔄</span>Pasar</button>
   <button class="mclose" id="menuClose" aria-label="Cerrar menú"><span class="ico">✕</span>Cerrar</button>
+  <button id="menuInfo"><span class="ico">ℹ</span>Sistema</button>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
@@ -205,6 +206,15 @@
     <p id="byeTxt"></p>
     <div class="byetip">💡 Para dejar la música sonando y usar otra app, toca el botón de inicio <b>○</b> del celular.</div>
     <div class="dlgb"><button class="pill go" id="byeNo">Seguir</button><button class="pill byego" id="byeGo">Cerrar</button></div>
+  </div>
+</div><div class="dlg" id="siDlg" hidden>
+  <div class="dlgc form">
+    <b>ℹ Sistema</b>
+    <div class="si-row"><span>Versión</span><b id="siVer">—</b></div>
+    <div class="si-row"><span>Enlace de la app</span><b id="siUrl">—</b><button class="pill" id="siCopy">📋 Copiar</button></div>
+    <p class="si-note">Ábrelo en una laptop o en el navegador de la TV escribiendo el enlace <b>tal cual</b>, sin nada después.</p>
+    <p class="si-note">💼 <b>DJ Lewis completo para otra PC:</b> en la PC de la casa, menú de la izquierda → <b>ℹ Sistema y otra PC</b> → ⬇ Descargar. No se guarda aquí porque sería público en internet.</p>
+    <div class="dlgb"><button class="pill go" id="siOk">Listo</button></div>
   </div>
 </div><div class="dlg" id="vlcDlg" hidden>
   <div class="dlgc">
