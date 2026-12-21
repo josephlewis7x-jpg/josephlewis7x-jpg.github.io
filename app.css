@@ -377,3 +377,12 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 .wl.bye.dark .wl-woofer, .wl.bye.dark .wl-eq { display: none; }
 .wl.bye.dark .dja, .wl.bye.dark .bt { opacity: .5; }
 .wl.bye.dark .wl-hi { font-size: 19px; }
+
+/* (20/12) Pantalla grande (laptop, TV): con un video sonando, el video va a la izquierda y la lista a la derecha, siempre a la vista */
+@media (min-width: 900px) {
+  #pgYt.on.playing { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  #pgYt.playing > * { grid-column: 1 / -1; }
+  #pgYt.playing #ytBox { grid-column: 1; grid-row: 2; margin: 0; border-radius: 10px; overflow: hidden; }
+  #pgYt.playing #ytList { grid-column: 2; grid-row: 2; max-height: calc(100vh - 180px); overflow-y: auto; padding-right: 4px; }
+  #pgYt.playing .note { grid-row: 3; }
+}

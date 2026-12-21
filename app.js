@@ -580,6 +580,9 @@ $('#ytGen').addEventListener('click', e => {
   if (g) { Y.tab = g.dataset.yg; Y.genOpen = false; LS.set('ytTab', Y.tab); renderYt(); scrollTo(0, 0); return; }
   if (e.target.closest('[data-ygen]')) { Y.genOpen = !Y.genOpen; renderYtGen(); }
 });
+// (20/12) Pantalla grande (laptop, TV): mientras suena un video, la página pasa a "video a la izquierda, lista a la derecha" (CSS)
+new MutationObserver(() => $('#pgYt').classList.toggle('playing', !$('#ytBox').hidden))
+  .observe($('#ytBox'), { attributes: true, attributeFilter: ['hidden'] });
 // (18/12) Fila: arrastrar un video desde sus rayitas ≡ para cambiar su turno
 let YDR = null;
 $('#ytList').addEventListener('pointerdown', e => {
