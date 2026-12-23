@@ -307,21 +307,25 @@ if ('mediaSession' in navigator) {
 let CHANNELS = [];
 // (12/12) ya no se recuerda "este canal falló → VLC" ni "sí a VLC para siempre": se borra lo guardado antes
 try { localStorage.removeItem('djm.tvVlc'); localStorage.removeItem('djm.vlcOk'); } catch { }
-// (22/12) En la PC y la TV no hay VLC de Android: se usa la señal oficial del canal. "in" = enlace seguro del canal, se ve aquí; "web" = su página en vivo, en otra pestaña.
+// (22/12) En la PC y la TV no hay VLC de Android: se usa la señal oficial del canal. "in" = enlace seguro del canal, se ve aquí;
+// "emb" = el reproductor del propio canal (o su YouTube oficial) dentro de DJ Lewis; "web" = su página en vivo, en otra pestaña.
 // Comprobados el 22/12/2026. Panamericana, Canal N y Nativa no tienen señal oficial que funcione.
+// América TV prohíbe mostrar su reproductor en otras páginas: solo web. RPP y Exitosa también, por eso van con su YouTube oficial.
 const VLC_OK = /Android/i.test(navigator.userAgent);
+const YT_LIVE = 'https://www.youtube.com/embed/live_stream?autoplay=1&playsinline=1&rel=0&channel=';
 const OFI = {
   'atv': { in: 'https://ddycmnicl95kp.cloudfront.net/live/1wk5g7itgjof/master.m3u8', web: 'https://www.atv.pe/envivo-atv/' },
-  'latina': { web: 'https://www.latina.pe/vivo' },
+  'latina': { emb: 'https://rudo.video/live/latina', web: 'https://www.latina.pe/vivo' },
   'america tv': { web: 'https://tvgo.americatv.com.pe/canalesenvivo' },
-  'tv peru': { web: 'https://www.irtpplay.gob.pe/tvperu/envivo' },
-  'exitosa tv': { web: 'https://www.exitosanoticias.pe/tv/envivo' },
-  'rpp tv': { web: 'https://rpp.pe/tv-vivo' }
+  'tv peru': { emb: 'https://irtp-player.iblups.net/tvperuhd', web: 'https://www.irtpplay.gob.pe/tvperu/envivo' },
+  'exitosa tv': { emb: YT_LIVE + 'UCxgO_rak_BKZP8VNVmYqbWg', web: 'https://www.exitosanoticias.pe/tv/envivo' },
+  'rpp tv': { emb: 'https://www.youtube.com/embed/videoseries?list=UULV5j8-2FT0ZMMBkmK72R4aeA&autoplay=1&playsinline=1&rel=0', web: 'https://rpp.pe/tv-vivo' }   // tiene varias transmisiones a la vez y YT_LIVE no elige: se usa su lista "En vivo" (la actual va primero)
 };
 const ofi = c => (!VLC_OK && OFI[tvShort(c.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]) || {};
 const secure = c => /^https:/i.test(c.url);
 const tvSrc = c => secure(c) ? c.url : ofi(c).in || c.url;
-const inApp = c => secure(c) || !!ofi(c).in;
+const tvEmb = c => secure(c) ? '' : ofi(c).emb || '';
+const inApp = c => secure(c) || !!ofi(c).in || !!tvEmb(c);
 const tvTag = c => inApp(c) ? '<span class="tag in">Aquí</span>' : ofi(c).web ? '<span class="tag web">Web oficial ↗</span>' : '<span class="tag vlc">VLC</span>';
 function openTv(c) {
   if (inApp(c)) tvPlay(c); else if (ofi(c).web) openWeb(c); else askVlc(c);
@@ -436,9 +440,20 @@ function tvSt(s) {
   T.state = s;
   $('#tvSt').innerHTML = { live: '<span class="live">● EN VIVO</span>', wait: '<span class="wait">Conectando…</span>', err: '<span class="err">⚠ No responde</span>' }[s] || '';
   const w = T.cur && ofi(T.cur).web;
-  $('#tvVlc').hidden = s !== 'err' || !(VLC_OK || w);
-  $('#tvVlc').textContent = w ? 'Abrir web oficial ↗' : 'Abrir en VLC';
+  $('#tvVlc').hidden = (s !== 'err' && !(T.cur && tvEmb(T.cur))) || !(VLC_OK || w);
+  $('#tvVlc').textContent = w ? (s !== 'err' ? 'Web oficial ↗' : 'Abrir web oficial ↗') : 'Abrir en VLC';
   $('#tvFull').hidden = s === 'err';
+}
+// reproductor del propio canal, dentro de un marco. La app no puede saber si falló: por eso siempre queda a la mano "Web oficial"
+function tvFrame(url) {
+  const old = $('#tvFr'); if (old) old.remove();
+  vid.hidden = !!url;
+  if (!url) return;
+  const f = document.createElement('iframe');
+  f.id = 'tvFr'; f.title = 'Canal en vivo'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.onload = () => { if (f.isConnected) tvSt('emb'); };
+  f.src = url; vid.after(f);
 }
 function tvPlay(c) {
   if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio
@@ -450,6 +465,13 @@ function tvPlay(c) {
   tvSt('wait'); renderTv();
   if (vhls) { vhls.destroy(); vhls = null; }
   clearTimeout(T.waitT);
+  const emb = tvEmb(c);
+  tvFrame(emb);
+  if (emb) {
+    vid.pause(); vid.removeAttribute('src'); vid.load();
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;   // lo maneja el reproductor del canal
+    window.scrollTo(0, 0); return;
+  }
   T.waitT = setTimeout(() => { if (T.state === 'wait') tvFail(); }, 20000);
   const vgo = () => vid.play().catch(() => { });
   if (window.MediaSource || window.ManagedMediaSource) {
@@ -477,7 +499,7 @@ function tvStop() {
   clearTimeout(T.waitT);
   if (vhls) { vhls.destroy(); vhls = null; }
   vid.pause(); vid.removeAttribute('src'); vid.load();
-  T.cur = null; tvSt('idle');
+  tvFrame(''); T.cur = null; tvSt('idle');
   $('#tvBox').hidden = true; renderTv();
   meta();
 }
@@ -486,7 +508,7 @@ vid.addEventListener('error', () => { if (T.cur && vid.getAttribute('src')) tvFa
 $('#tvStop').onclick = tvStop;
 $('#tvVlc').onclick = () => T.cur && (ofi(T.cur).web ? openWeb(T.cur) : askVlc(T.cur));
 $('#tvFull').onclick = () => {
-  const el = vid;
+  const el = $('#tvFr') || vid;
   const fs = el.requestFullscreen ? el.requestFullscreen() : el.webkitEnterFullscreen ? (el.webkitEnterFullscreen(), Promise.resolve()) : Promise.reject();
   fs.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch { } }).catch(() => { });
 };
@@ -1340,7 +1362,7 @@ if ('mediaSession' in navigator) {        // controles de la notificación cuand
 // ---------- logo animado: cuando suena algo (radio, TV, YouTube o Mi música), el aro gira más rápido y brilla ----------
 setInterval(() => {
   let yt = false; try { yt = !!(Y.cur && Y.player && Y.player.getPlayerState && Y.player.getPlayerState() === 1); } catch { }
-  document.body.classList.toggle('dj-on', P.state === 'live' || T.state === 'live' || yt || (M.active && !mu.paused));
+  document.body.classList.toggle('dj-on', P.state === 'live' || T.state === 'live' || T.state === 'emb' || yt || (M.active && !mu.paused));
 }, 1000);
 
 // ---------- 🖥 Control de la PC: abre la página de control de DJ Lewis de la PC (cel) en la red de la casa ----------
@@ -1497,7 +1519,7 @@ function nowSave() {
   if (!nowOn) return;
   let n = null;
   if (P.cur && P.state === 'live') n = { k: 'radio', id: P.cur.id };
-  else if (T.cur && T.state === 'live') n = { k: 'tv', id: T.cur.id };
+  else if (T.cur && (T.state === 'live' || T.state === 'emb')) n = { k: 'tv', id: T.cur.id };
   else if (Y.cur) {
     let st = -1, tt = 0; try { st = Y.player.getPlayerState(); tt = Y.player.getCurrentTime(); } catch { }
     if (st === 1 || st === 3) n = { k: 'yt', id: Y.cur.id, t: Math.floor(tt) };

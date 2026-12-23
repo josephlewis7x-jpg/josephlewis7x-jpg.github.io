@@ -109,7 +109,8 @@ body.no-mini .mini { display: none; }
 .note { text-align: center; color: var(--muted); font-size: 13px; margin: 18px 10px 0; }
 
 .tvbox { position: sticky; top: 53px; z-index: 4; background: var(--bg); padding-bottom: 8px; margin: -12px -12px 10px; }
-.tvbox video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.tvbox video, .tvbox iframe { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border: 0; }
+.tvbox video[hidden] { display: none; }
 .tvst { position: absolute; left: 10px; top: 10px; pointer-events: none; }
 .tvst span { display: inline-block; border-radius: 7px; padding: 2px 9px; font-size: 13px; }
 .tvst .live { background: #e5322d; color: #fff; } .tvst .wait { background: rgba(0,0,0,.6); color: #fff; } .tvst .err { background: #4a1620; color: var(--bad); }
