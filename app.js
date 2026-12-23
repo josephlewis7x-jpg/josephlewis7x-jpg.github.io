@@ -559,11 +559,12 @@ function renderYt() {
     + '<button type="button" class="add" data-yadd="1" aria-label="Agregar video"><span class="ti">＋</span> Agregar</button>';
   renderYtGen();
   const L = ytShown();
+  $('#ytList').classList.toggle('cards', !fila);      // (22/12) en pantalla grande: videos en cuadros; la Fila sigue como lista
   $('#ytList').innerHTML = (fila && nf ? `<div class="filahd"><span>Arrastra ≡ o usa ▲ ▼ para cambiar el turno</span><button type="button" data-yclear="1">Vaciar</button></div>` : '') + L.map((v, i) => {
     const on = Y.cur && Y.cur.id === v.id, q = Y.fila.indexOf(v.id), id = esc(v.id);
     const side = fila
       ? `<span class="fa sm" data-yup="${id}" role="button" aria-label="Subir un turno">▲</span><span class="fa sm" data-ydn="${id}" role="button" aria-label="Bajar un turno">▼</span><span class="fa sm" data-yx="${id}" role="button" aria-label="Quitar de la Fila">✕</span>`
-      : `<span class="fa${q >= 0 ? ' in' : ''}" data-yq="${id}" role="button" aria-label="${q >= 0 ? 'En tu Fila' : 'Agregar a la Fila'}">${q >= 0 ? q + 1 : '➕'}</span>`;
+      : `<span class="fa${q >= 0 ? ' in' : ''}" data-yq="${id}" role="button" aria-label="${q >= 0 ? 'En tu Fila' : 'Agregar a la Fila'}"><i class="m">${q >= 0 ? q + 1 : '➕'}</i><i class="w">${q >= 0 ? (q + 1) + 'º en Fila' : '＋ Fila'}</i></span>`;
     return `<button class="ch yt${fila ? ' fl' : ''}${on ? ' on' : ''}" data-yt="${id}">${fila ? `<span class="hdl" data-ydrag="${id}" role="button" aria-label="Arrastrar para cambiar el turno">≡</span><span class="num">${i + 1}</span>` : ''}<span class="art" style="--h:${hue(v.title)}">${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ''}<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"></span>
       <span class="ct"><b>${esc(ytNice(v.title) || 'Video')}</b><small>${v.mine ? (pcStat('yt', v) === 'ok' ? '📱 Agregado en el celular · ✓ enviado a la PC' : '📱 Agregado en el celular') + (v.artist ? ' · ' : '') : ''}${esc(ytArt(v.artist))}</small></span>${side}</button>`;
   }).join('') || (fila ? '<div class="empty">Tu Fila está vacía. Toca ➕ al lado de un video para que suene después.</div>'

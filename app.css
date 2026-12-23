@@ -393,3 +393,61 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 #siDlg .si-row b { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: right; }
 #siDlg .si-row .pill { flex: none; padding: 6px 10px; }
 #siDlg .si-note { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.4; }
+
+/* (22/12) Pantalla grande (PC, laptop, TV): menú arriba, contenido centrado, botones compactos y videos en cuadros.
+   min-height: un celular echado (ancho pero bajito) sigue con el diseño de celular */
+.ch.yt .fa i { font-style: normal; } .ch.yt .fa .w { display: none; }
+@media (min-width: 900px) and (min-height: 500px) {
+  body { padding-bottom: 90px; }
+  main { max-width: 1280px; margin: 0 auto; }
+  .top { height: 61px; }
+  /* el menú, en la barra de arriba */
+  .fab, .menubg, .tabs .mclose { display: none !important; }
+  .tabs, .tabs.open { top: 0; bottom: auto; left: 190px; right: 120px; height: 60px; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0; background: none; border-radius: 0; transform: none; transition: none; }
+  .tabs::before { display: none; }
+  .tabs button { flex-direction: row; gap: 7px; padding: 6px 11px; border-radius: 18px; font-size: 14px; white-space: nowrap; color: var(--muted); }
+  .tabs button:hover { background: rgba(255,255,255,.07); color: var(--text); }
+  .tabs button.on { background: var(--grad); color: #fff; box-shadow: var(--glow); }
+  .tabs .ico { width: 24px; height: 24px; border-radius: 7px; font-size: 13px; }
+  .mini { left: 50%; right: auto; width: 520px; transform: translateX(-50%); }
+  /* YouTube: Fila, Todos y Géneros a la izquierda; Agregar a la derecha */
+  .ytsticky { top: 61px; display: flex; align-items: center; gap: 8px; margin: -12px 0 12px; padding: 12px 0 10px; }
+  .ytsticky .chips.yttabs { display: contents; }
+  .chips.yttabs button { flex: none; padding: 7px 18px; border-radius: 18px; font-size: 14px; }
+  .chips.yttabs button.add { order: 3; margin-left: auto; }
+  .ytgen { order: 2; position: relative; }
+  .ytgen .gbtn, .ytgen .gbtn.open { width: auto; padding: 7px 16px; border-radius: 18px; border-color: var(--line); }
+  .ytgen .gbtn.on { border-color: var(--pink); }
+  .ytgen .glist { position: absolute; top: calc(100% + 6px); left: 0; width: 280px; border: 1px solid var(--pink); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.6); }
+  .ytgen .glist button:hover { background: var(--sel); }
+  #pgYt:not(.playing) #ytList:not(.cards) { max-width: 860px; margin: 0 auto; }
+  /* videos en cuadros */
+  #pgYt:not(.playing) #ytList.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  #pgYt:not(.playing) #ytList.cards > .empty { grid-column: 1 / -1; }
+  #pgYt:not(.playing) .cards .ch.yt { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; gap: 6px 8px; padding: 0 0 10px; overflow: hidden; align-items: center; transition: transform .15s, background .15s; }
+  #pgYt:not(.playing) .cards .ch.yt:hover { background: var(--card2); transform: translateY(-2px); }
+  #pgYt:not(.playing) .cards .art { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 0; }
+  #pgYt:not(.playing) .cards .dur { right: 6px; bottom: 6px; font-size: 12px; padding: 1px 6px; border-radius: 5px; }
+  #pgYt:not(.playing) .cards .ct { display: contents; }
+  #pgYt:not(.playing) .cards .ct b { grid-column: 1 / -1; align-self: start; padding: 2px 11px 0; font-size: 14px; }
+  #pgYt:not(.playing) .cards .ct small { padding-left: 11px; }
+  #pgYt:not(.playing) .cards .fa { width: auto; height: 28px; padding: 0 12px; margin-right: 10px; border-radius: 14px; font-size: 12.5px; font-weight: 600; }
+  #pgYt:not(.playing) .cards .fa:hover { border-color: var(--pink); background: var(--sel); }
+  #pgYt:not(.playing) .cards .fa.in:hover { background: var(--grad); }
+  #pgYt:not(.playing) .cards .fa .m { display: none; } #pgYt:not(.playing) .cards .fa .w { display: inline; }
+  #pgYt.playing #ytList { max-height: calc(100vh - 150px); }
+  #pgYt.playing #ytBox { z-index: auto; }                      /* que la lista de Géneros se abra encima del video */
+  #pgYt.playing .ytframe { max-height: calc(100vh - 230px); }  /* que los botones del video no queden fuera de la pantalla */
+  #ytBox .tvbar { justify-content: flex-start; gap: 8px; } #ytBox .tvbar .pill { padding: 5px 13px; font-size: 13px; }
+  #ytStop { margin-left: auto; }
+  /* las demás pantallas */
+  .sbox { max-width: 560px; }
+  #pgRadio .tiles { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+  #tvList, #fList { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+  #tvList > .empty, #fList > .empty { grid-column: 1 / -1; }
+  #tvBox { position: relative; top: auto; margin: 0 auto 14px; max-width: calc((100vh - 230px) * 16 / 9); }
+  .seg { max-width: 360px; }
+  #pgMu { max-width: 860px; margin: 0 auto; }
+  #pgPc, #pgSync { max-width: 640px; margin: 0 auto; }
+}
+@media (min-width: 900px) and (max-width: 1240px) and (min-height: 500px) { .tabs .ico { display: none; } .tabs button { padding: 6px 9px; font-size: 13px; } }
