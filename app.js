@@ -1725,6 +1725,44 @@ document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () =>
   window.scrollTo(0, 0);
 });
 
+// (22/12) PC y TV: barra de neón. Una muesca con un punto de luz se desliza hasta la opción elegida (el celular sigue con su menú)
+(() => {
+  const nav = $('#menu'), LN = {
+    pgRadio: '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5M15 13h3M15 16h3"/><circle cx="8.5" cy="14.5" r="2.5"/>',
+    pgTv: '<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 3l4 4 4-4M9 22h6"/>',
+    pgYt: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z"/>',
+    pgMu: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    pgPc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/>',
+    pgSearch: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    pgSync: '<path d="M4 9h15l-4-4M20 15H5l4 4"/>',
+    info: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+  };
+  const stops = '<stop offset="0" stop-color="#35d0ff"/><stop offset="1" stop-color="#e64bd0"/>';
+  nav.insertAdjacentHTML('afterbegin', `<svg class="nvbg" aria-hidden="true"><defs><linearGradient id="nvG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="720" y2="0">${stops}</linearGradient><linearGradient id="nvS" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="24">${stops}</linearGradient></defs><path class="p"/><circle class="d" cy="8" r="4"/><rect class="u" width="30" height="2.5" rx="1.2"/></svg>`);
+  nav.querySelectorAll('button:not(.mclose)').forEach(b => b.insertAdjacentHTML('afterbegin', `<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><g stroke="url(#nvS)">${LN[b.dataset.p || 'info']}</g></svg>`));
+  const q = s => nav.querySelector(s), T0 = 8;
+  let x = 0, raf = 0, end = 0;
+  const draw = v => {
+    x = v;
+    const W = nav.clientWidth, B = nav.clientHeight - 1, r = (B - T0) / 2;
+    q('.p').setAttribute('d', `M${r + 1} ${T0}H${x - 28}C${x - 16} ${T0} ${x - 14} ${T0 + 9} ${x} ${T0 + 9}S${x + 16} ${T0} ${x + 28} ${T0}H${W - r - 1}A${r} ${r} 0 0 1 ${W - r - 1} ${B}H${r + 1}A${r} ${r} 0 0 1 ${r + 1} ${T0}Z`);
+    q('.d').setAttribute('cx', x); q('.u').setAttribute('x', x - 15); q('.u').setAttribute('y', B - 5.5);
+  };
+  const go = slide => {
+    const b = q('button.on'); if (!b || getComputedStyle(q('.nvbg')).display === 'none') return;
+    q('#nvG').setAttribute('x2', nav.clientWidth);
+    const a = x, z = b.offsetLeft + b.offsetWidth / 2;
+    cancelAnimationFrame(raf); clearTimeout(end);
+    if (!slide || !a || a === z || matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(z); return; }
+    const t0 = performance.now(), f = t => { const p = Math.min(1, Math.max(0, (t - t0) / 320)); draw(a + (z - a) * (1 - Math.pow(1 - p, 3))); if (p < 1) raf = requestAnimationFrame(f); };
+    raf = requestAnimationFrame(f);
+    end = setTimeout(() => { cancelAnimationFrame(raf); draw(z); }, 450);      // por si la ventana está tapada y no hay animación
+  };
+  nav.querySelectorAll('button[data-p]').forEach(b => b.addEventListener('click', () => go(true)));
+  addEventListener('resize', () => go(false));
+  go(false);
+})();
+
 // ---------- avisos ----------
 let toastT = 0;
 function toast(html, cls = '', ms = 3500) {

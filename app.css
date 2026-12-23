@@ -403,24 +403,33 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 .tamsg { border-radius: 10px; padding: 9px 12px; font-size: 13.5px; line-height: 1.45; background: rgba(255,255,255,.07); }
 .tamsg b { font-size: inherit; }
 .tamsg.ok { background: #173d2a; color: #7df0bd; } .tamsg.vlc, .tamsg.ask { background: #4a2c08; color: #ffcf8f; } .tamsg.bad { background: #4a1620; color: #ffb0ba; }
+.nvbg, .tabs .ln { display: none; }
 /* (22/12) Pantalla grande (PC, laptop, TV): menú arriba, contenido centrado, botones compactos y videos en cuadros.
    min-height: un celular echado (ancho pero bajito) sigue con el diseño de celular */
 .ch.yt .fa i { font-style: normal; } .ch.yt .fa .w { display: none; }
 @media (min-width: 900px) and (min-height: 500px) {
   body { padding-bottom: 90px; }
   main { max-width: 1280px; margin: 0 auto; }
-  .top { height: 61px; }
+  .top { height: 73px; }
   /* el menú, en la barra de arriba */
   .fab, .menubg, .tabs .mclose { display: none !important; }
-  .tabs, .tabs.open { top: 0; bottom: auto; left: 190px; right: 120px; height: 60px; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0; background: none; border-radius: 0; transform: none; transition: none; }
+  .tabs, .tabs.open { top: 3px; bottom: auto; left: 190px; right: 120px; width: min(720px, calc(100vw - 310px)); height: 66px; margin: 0 auto; z-index: 6; display: flex; align-items: stretch; gap: 0; padding: 0 24px; background: none; border-radius: 0; transform: none; transition: none; }
   .tabs::before { display: none; }
-  .tabs button { flex-direction: row; gap: 7px; padding: 6px 11px; border-radius: 18px; font-size: 14px; white-space: nowrap; color: var(--muted); }
-  .tabs button:hover { background: rgba(255,255,255,.07); color: var(--text); }
-  .tabs button.on { background: var(--grad); color: #fff; box-shadow: var(--glow); }
-  .tabs .ico { width: 24px; height: 24px; border-radius: 7px; font-size: 13px; }
+  /* (22/12) barra de neón: el borde y la muesca los dibuja app.js en .nvbg; todo en un color y la elegida, de celeste a rosado */
+  .nvbg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .nvbg .p { fill: #0b1338; stroke: url(#nvG); stroke-width: 2; filter: drop-shadow(0 0 5px rgba(90, 130, 255, .45)); }
+  .nvbg .d { fill: #35d0ff; filter: drop-shadow(0 0 5px #35d0ff); }
+  .nvbg .u { fill: url(#nvG); }
+  .tabs .ico { display: none; }
+  .tabs .ln { display: block; width: 20px; height: 20px; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs button:not(.on) .ln g { stroke: currentColor; }
+  .tabs button { position: relative; flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-end; gap: 1px; padding: 0 0 8px; border-radius: 10px; font-size: 12px; line-height: 15px; white-space: nowrap; color: #93a4d8; background: none; transition: color .15s; }
+  .tabs button:hover { color: #fff; }
+  .tabs button:focus-visible { outline: 2px solid #35d0ff; outline-offset: -4px; }
+  .tabs button.on { background: none; box-shadow: none; color: #6fdcff; font-weight: 600; }
   .mini { left: 50%; right: auto; width: 520px; transform: translateX(-50%); }
   /* YouTube: Fila, Todos y Géneros a la izquierda; Agregar a la derecha */
-  .ytsticky { top: 61px; display: flex; align-items: center; gap: 8px; margin: -12px 0 12px; padding: 12px 0 10px; }
+  .ytsticky { top: 73px; display: flex; align-items: center; gap: 8px; margin: -12px 0 12px; padding: 12px 0 10px; }
   .ytsticky .chips.yttabs { display: contents; }
   .chips.yttabs button { flex: none; padding: 7px 18px; border-radius: 18px; font-size: 14px; }
   .chips.yttabs button.add { order: 3; margin-left: auto; }
@@ -452,11 +461,11 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
   #pgRadio .tiles { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
   #tvList, #fList { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
   #tvList > .empty, #fList > .empty { grid-column: 1 / -1; }
-  #tvBox { position: relative; top: auto; margin: 0 auto 14px; max-width: calc((100vh - 230px) * 16 / 9); }
+  #tvBox { position: relative; top: auto; margin: 0 auto 14px; max-width: calc((100vh - 242px) * 16 / 9); }
   /* TV con un canal puesto: el canal usa todo el alto (o el ancho) que haya y la lista ocupa el resto, a la derecha */
   body.tv-on { padding-bottom: 0; } body.tv-on #mini { display: none; }
-  #pgTv.on.playing { --vw: min(calc((100vh - 142px) * 16 / 9), calc(100vw - 372px)); display: grid; grid-template-columns: var(--vw) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 16px;
-    width: calc(100vw - 36px); margin-left: calc(50% - 50vw + 18px); height: calc(100vh - 86px); min-height: 0; }
+  #pgTv.on.playing { --vw: min(calc((100vh - 154px) * 16 / 9), calc(100vw - 372px)); display: grid; grid-template-columns: var(--vw) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 16px;
+    width: calc(100vw - 36px); margin-left: calc(50% - 50vw + 18px); height: calc(100vh - 98px); min-height: 0; }
   #pgTv.playing #tvBox { grid-column: 1; grid-row: 1 / 4; align-self: start; max-width: none; width: 100%; margin: 0; padding: 0; }
   #pgTv.playing #tvBox video, #pgTv.playing #tvBox iframe { border-radius: 10px; }
   #pgTv.playing .tvbar { padding: 10px 2px 0; }
@@ -465,8 +474,8 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
   #pgTv.playing #tvList .ch { flex: none; }
   #pgTv.playing .note { grid-column: 2; grid-row: 3; margin: 8px 0 0; font-size: 12px; }
   /* YouTube con un video sonando: igual que TV. El video al máximo; Fila, Todos, Géneros, Agregar y la lista, a la derecha */
-  #pgYt.on.playing { --yw: min(calc((100vh - 142px) * 16 / 9), calc(100vw - 392px)); grid-template-columns: var(--yw) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 16px; align-items: stretch;
-    width: calc(100vw - 36px); margin-left: calc(50% - 50vw + 18px); height: calc(100vh - 86px); }
+  #pgYt.on.playing { --yw: min(calc((100vh - 154px) * 16 / 9), calc(100vw - 392px)); grid-template-columns: var(--yw) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 16px; align-items: stretch;
+    width: calc(100vw - 36px); margin-left: calc(50% - 50vw + 18px); height: calc(100vh - 98px); }
   #pgYt.playing #ytBox { grid-column: 1; grid-row: 1 / 4; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 0; border-radius: 0; overflow: visible; }
   #pgYt.playing .ytframe { grid-column: 1 / -1; border-radius: 10px; overflow: hidden; }
   #pgYt.playing #ytBox .ytname { grid-column: 1; grid-row: 2; padding: 9px 2px 0; font-size: 14px; font-weight: 500; }
@@ -483,5 +492,5 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
   #pgMu { max-width: 860px; margin: 0 auto; }
   #pgPc, #pgSync { max-width: 640px; margin: 0 auto; }
 }
-@media (min-width: 900px) and (max-width: 1240px) and (min-height: 500px) { .tabs .ico { display: none; } .tabs button { padding: 6px 9px; font-size: 13px; } }
+@media (min-width: 900px) and (max-width: 1240px) and (min-height: 500px) { .tabs button { font-size: 11.5px; } }
 @media (min-width: 900px) and (max-width: 1500px) and (min-height: 500px) { #pgYt.playing #ytBox .lb { display: none; } }
