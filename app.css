@@ -403,7 +403,18 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 .tamsg { border-radius: 10px; padding: 9px 12px; font-size: 13.5px; line-height: 1.45; background: rgba(255,255,255,.07); }
 .tamsg b { font-size: inherit; }
 .tamsg.ok { background: #173d2a; color: #7df0bd; } .tamsg.vlc, .tamsg.ask { background: #4a2c08; color: #ffcf8f; } .tamsg.bad { background: #4a1620; color: #ffb0ba; }
-.nvbg, .tabs .ln { display: none; }
+/* (22/12) Menú: iconos de línea; --a y --b son los dos colores de cada opción (los pone app.js) */
+.nvbg, .tabs .ico { display: none; }
+.ln { display: block; width: 26px; height: 26px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media not all and (min-width: 900px) and (min-height: 500px) {
+  .tabs { background: #0b1338; }
+  .tabs button, .tabs .mclose { border: 2px solid transparent; border-radius: 18px; color: #e4ebff; box-shadow: none; background: linear-gradient(#0a1030, #0a1030) padding-box, linear-gradient(100deg, var(--a), var(--b)) border-box; }
+  .tabs .mclose { color: var(--muted); }
+  .tabs button.on { color: #fff; font-weight: 600; box-shadow: 0 0 14px -1px var(--a); background: linear-gradient(#18235c, #18235c) padding-box, linear-gradient(100deg, var(--a), var(--b)) border-box; }
+  .fab { border: 2px solid transparent; box-shadow: 0 6px 18px rgba(0, 0, 0, .5), 0 0 12px -1px var(--a); background: linear-gradient(#0b1338, #0b1338) padding-box, linear-gradient(135deg, var(--a), var(--b)) border-box; }
+  .fab .ico, .fab .ico[class] { width: auto; height: auto; background: none; box-shadow: none; border: 0; border-radius: 0; }
+  .fab small { color: #e4ebff; }
+}
 /* (22/12) Pantalla grande (PC, laptop, TV): menú arriba, contenido centrado, botones compactos y videos en cuadros.
    min-height: un celular echado (ancho pero bajito) sigue con el diseño de celular */
 .ch.yt .fa i { font-style: normal; } .ch.yt .fa .w { display: none; }
@@ -420,8 +431,8 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
   .nvbg .p { fill: #0b1338; stroke: url(#nvG); stroke-width: 2; filter: drop-shadow(0 0 5px rgba(90, 130, 255, .45)); }
   .nvbg .d { fill: #35d0ff; filter: drop-shadow(0 0 5px #35d0ff); }
   .nvbg .u { fill: url(#nvG); }
-  .tabs .ico { display: none; }
   .tabs .ln { display: block; width: 20px; height: 20px; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs button { --a: #35d0ff !important; --b: #e64bd0 !important; }
   .tabs button:not(.on) .ln g { stroke: currentColor; }
   .tabs button { position: relative; flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-end; gap: 1px; padding: 0 0 8px; border-radius: 10px; font-size: 12px; line-height: 15px; white-space: nowrap; color: #93a4d8; background: none; transition: color .15s; }
   .tabs button:hover { color: #fff; }

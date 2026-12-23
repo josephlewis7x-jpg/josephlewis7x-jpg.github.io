@@ -1713,7 +1713,6 @@ function nowResume() {
 document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button[data-p]').forEach(x => x.classList.toggle('on', x === b));
   menuOpen(false);
-  const ico = b.querySelector('.ico'); $('#menuIco').className = ico.className; $('#menuIco').textContent = ico.textContent;   // el botón Menú muestra dónde estás
   document.body.classList.toggle('no-mini', b.dataset.p === 'pgYt');      // en YouTube no se muestra la barrita pegada abajo (en Mi música sí: abre el reproductor grande)
   if (M.full && b.dataset.p !== 'pgMu') muFull(false);
   if (b.dataset.p !== 'pgPc') rcStop();                // la cámara se apaga al salir de Control PC
@@ -1725,7 +1724,7 @@ document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () =>
   window.scrollTo(0, 0);
 });
 
-// (22/12) PC y TV: barra de neón. Una muesca con un punto de luz se desliza hasta la opción elegida (el celular sigue con su menú)
+// (22/12) PC y TV: barra de neón. Una muesca con un punto de luz se desliza hasta la opción elegida En el celular, cada botón del menú lleva su propio neón (colores en CO)
 (() => {
   const nav = $('#menu'), LN = {
     pgRadio: '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5M15 13h3M15 16h3"/><circle cx="8.5" cy="14.5" r="2.5"/>',
@@ -1735,11 +1734,24 @@ document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () =>
     pgPc: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/>',
     pgSearch: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     pgSync: '<path d="M4 9h15l-4-4M20 15H5l4 4"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
     info: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
   };
+  const CO = { pgRadio: ['#ffb02e', '#ff4fa3'], pgTv: ['#35d0ff', '#5b7bff'], pgYt: ['#ff4b5c', '#ff9a3d'], pgMu: ['#ff4fd0', '#9a6bff'], pgPc: ['#2fe6b0', '#35d0ff'],
+    pgSearch: ['#c6f24a', '#2fd47a'], pgSync: ['#a77bff', '#ff5fc4'], close: ['#5a6a9e', '#5a6a9e'], info: ['#7fd8ff', '#c9b6ff'] };
   const stops = '<stop offset="0" stop-color="#35d0ff"/><stop offset="1" stop-color="#e64bd0"/>';
-  nav.insertAdjacentHTML('afterbegin', `<svg class="nvbg" aria-hidden="true"><defs><linearGradient id="nvG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="720" y2="0">${stops}</linearGradient><linearGradient id="nvS" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="24">${stops}</linearGradient></defs><path class="p"/><circle class="d" cy="8" r="4"/><rect class="u" width="30" height="2.5" rx="1.2"/></svg>`);
-  nav.querySelectorAll('button:not(.mclose)').forEach(b => b.insertAdjacentHTML('afterbegin', `<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><g stroke="url(#nvS)">${LN[b.dataset.p || 'info']}</g></svg>`));
+  nav.insertAdjacentHTML('afterbegin', `<svg class="nvbg" aria-hidden="true"><defs><linearGradient id="nvG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="720" y2="0">${stops}</linearGradient></defs><path class="p"/><circle class="d" cy="8" r="4"/><rect class="u" width="30" height="2.5" rx="1.2"/></svg>`);
+  nav.querySelectorAll('button').forEach(b => {
+    const k = b.dataset.p || (b.id === 'menuClose' ? 'close' : 'info');
+    b.style.setProperty('--a', CO[k][0]); b.style.setProperty('--b', CO[k][1]);
+    b.insertAdjacentHTML('afterbegin', `<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="nv-${k}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="24"><stop offset="0" style="stop-color:var(--a)"/><stop offset="1" style="stop-color:var(--b)"/></linearGradient></defs><g stroke="url(#nv-${k})">${LN[k]}</g></svg>`);
+  });
+  const fab = () => {                          // el botón Menú del celular muestra dónde estás
+    const b = nav.querySelector('button.on'), k = b && b.dataset.p; if (!k) return;
+    const m = $('#menuBtn'); m.style.setProperty('--a', CO[k][0]); m.style.setProperty('--b', CO[k][1]);
+    $('#menuIco').innerHTML = `<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><g stroke="url(#nv-${k})">${LN[k]}</g></svg>`;
+  };
+  fab();
   const q = s => nav.querySelector(s), T0 = 8;
   let x = 0, raf = 0, end = 0;
   const draw = v => {
@@ -1758,7 +1770,7 @@ document.querySelectorAll('.tabs button[data-p]').forEach(b => b.onclick = () =>
     raf = requestAnimationFrame(f);
     end = setTimeout(() => { cancelAnimationFrame(raf); draw(z); }, 450);      // por si la ventana está tapada y no hay animación
   };
-  nav.querySelectorAll('button[data-p]').forEach(b => b.addEventListener('click', () => go(true)));
+  nav.querySelectorAll('button[data-p]').forEach(b => b.addEventListener('click', () => { fab(); go(true); }));
   addEventListener('resize', () => go(false));
   go(false);
 })();
