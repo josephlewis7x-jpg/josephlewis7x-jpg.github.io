@@ -235,6 +235,21 @@
     <small class="mutl">También desde la app de YouTube: <b>Compartir → DJ Lewis</b>.</small>
   </div>
 </div>
+<div class="dlg" id="taDlg" hidden>
+  <div class="dlgc form left ta">
+    <b>➕ Agregar canal</b>
+    <div class="seg"><button type="button" id="taFind">🔍 Buscar por nombre</button><button type="button" class="on">🔗 Pegar enlace</button></div>
+    <div class="tarow"><input type="text" inputmode="url" id="taUrl" class="fin" placeholder="Pega el enlace del canal" autocomplete="off" spellcheck="false"><button class="pill go" id="taGo">Probar</button></div>
+    <small class="mutl" id="taHint">Sirve un enlace que termine en .m3u8, YouTube en vivo o la página "en vivo" del canal.</small>
+    <div class="taview" id="taView" hidden></div>
+    <div class="tamsg" id="taMsg" hidden></div>
+    <div id="taSaveBox" hidden>
+      <input type="text" id="taName" class="fin" maxlength="60" placeholder="Nombre del canal" autocomplete="off">
+      <div class="tarow"><button class="pill go" id="taYes">☆ Guardar canal</button><button class="pill" id="taBad" hidden>No se ve</button></div>
+    </div>
+    <div class="dlgb"><button class="pill" id="taNo">Cerrar</button></div>
+  </div>
+</div>
 <div class="dlg" id="howDlg" hidden>
   <div class="dlgc form left">
     <b>🔑 Cómo crear la clave (una sola vez)</b>

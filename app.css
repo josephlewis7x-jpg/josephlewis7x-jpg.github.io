@@ -395,6 +395,14 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 #siDlg .si-row .pill { flex: none; padding: 6px 10px; }
 #siDlg .si-note { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.4; }
 
+/* (22/12) Agregar canal pegando un enlace */
+.dlgc.ta { max-width: 520px; } .dlgc.ta .seg { margin: 0; } .dlgc.ta .seg button { font-size: 13px; padding: 8px 4px; }
+.tarow { display: flex; gap: 8px; align-items: center; } .tarow .fin { flex: 1; min-width: 0; } .tarow .pill { flex: none; }
+#taSaveBox .tarow { margin-top: 10px; } .dlgc.ta.tested #taHint { display: none; }
+.taview video, .taview iframe { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 34vh; background: #000; border: 0; border-radius: 10px; }
+.tamsg { border-radius: 10px; padding: 9px 12px; font-size: 13.5px; line-height: 1.45; background: rgba(255,255,255,.07); }
+.tamsg b { font-size: inherit; }
+.tamsg.ok { background: #173d2a; color: #7df0bd; } .tamsg.vlc, .tamsg.ask { background: #4a2c08; color: #ffcf8f; } .tamsg.bad { background: #4a1620; color: #ffb0ba; }
 /* (22/12) Pantalla grande (PC, laptop, TV): menú arriba, contenido centrado, botones compactos y videos en cuadros.
    min-height: un celular echado (ancho pero bajito) sigue con el diseño de celular */
 .ch.yt .fa i { font-style: normal; } .ch.yt .fa .w { display: none; }

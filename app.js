@@ -311,7 +311,7 @@ try { localStorage.removeItem('djm.tvVlc'); localStorage.removeItem('djm.vlcOk')
 // "emb" = el reproductor del propio canal (o su YouTube oficial) dentro de DJ Lewis; "web" = su página en vivo, en otra pestaña.
 // Comprobados el 22/12/2026. Panamericana, Canal N y Nativa no tienen señal oficial que funcione.
 // América TV prohíbe mostrar su reproductor en otras páginas: solo web. RPP y Exitosa también, por eso van con su YouTube oficial.
-const VLC_OK = /Android/i.test(navigator.userAgent);
+const VLC_OK = /Android/i.test(navigator.userAgent), EQ = VLC_OK ? 'este celular' : 'este equipo';
 const YT_LIVE = 'https://www.youtube.com/embed/live_stream?autoplay=1&playsinline=1&rel=0&channel=';
 const OFI = {
   'atv': { in: 'https://ddycmnicl95kp.cloudfront.net/live/1wk5g7itgjof/master.m3u8', web: 'https://www.atv.pe/envivo-atv/' },
@@ -321,8 +321,19 @@ const OFI = {
   'exitosa tv': { emb: YT_LIVE + 'UCxgO_rak_BKZP8VNVmYqbWg', web: 'https://www.exitosanoticias.pe/tv/envivo' },
   'rpp tv': { emb: 'https://www.youtube.com/embed/videoseries?list=UULV5j8-2FT0ZMMBkmK72R4aeA&autoplay=1&playsinline=1&rel=0', web: 'https://rpp.pe/tv-vivo' }   // tiene varias transmisiones a la vez y YT_LIVE no elige: se usa su lista "En vivo" (la actual va primero)
 };
-const ofi = c => (!VLC_OK && OFI[tvShort(c.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]) || {};
-const secure = c => /^https:/i.test(c.url);
+// (22/12) Canales agregados con un enlace que no es de video: el tipo va en el mismo enlace, así viaja igual a la PC y a los demás equipos.
+// YouTube (canal o transmisión) · "#dj=emb" = página que se ve aquí dentro · "#dj=web" = página que se abre aparte · "#dj=lista" = lista "En vivo" del canal de YouTube
+function linkOf(u) {
+  u = String(u || '');
+  let m = u.match(/^https:\/\/www\.youtube\.com\/channel\/UC([\w-]{22})/);
+  if (m) return { yt: 1, web: `https://www.youtube.com/channel/UC${m[1]}/live`, emb: /#dj=lista$/.test(u) ? `https://www.youtube.com/embed/videoseries?list=UULV${m[1]}&autoplay=1&playsinline=1&rel=0` : YT_LIVE + 'UC' + m[1] };
+  m = u.match(/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})/);
+  if (m) return { yt: 1, web: u, emb: `https://www.youtube.com/embed/${m[1]}?autoplay=1&playsinline=1&rel=0` };
+  m = u.match(/^(https?:\/\/.+)#dj=(emb|web)$/);
+  return m ? (m[2] === 'emb' ? { web: m[1], emb: m[1], box: 1 } : { web: m[1] }) : null;
+}
+const ofi = c => linkOf(c.url) || (!VLC_OK && OFI[tvShort(c.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]) || {};
+const secure = c => /^https:/i.test(c.url) && !linkOf(c.url);
 const tvSrc = c => secure(c) ? c.url : ofi(c).in || c.url;
 const tvEmb = c => secure(c) ? '' : ofi(c).emb || '';
 const inApp = c => secure(c) || !!ofi(c).in || !!tvEmb(c);
@@ -330,11 +341,14 @@ const tvTag = c => inApp(c) ? '<span class="tag in">Aquí</span>' : ofi(c).web ?
 function openTv(c) {
   if (inApp(c)) tvPlay(c); else if (ofi(c).web) openWeb(c); else askVlc(c);
 }
-function openWeb(c) {
-  if (P.state === 'live' || P.state === 'wait') toggle();     // que no suenen los dos a la vez
+function quiet() {                          // que no suenen dos cosas a la vez
+  if (P.state === 'live' || P.state === 'wait') toggle();
   if (Y.cur) ytStop();
   muOff();
   if (T.cur) tvStop();
+}
+function openWeb(c) {
+  quiet();
   window.open(ofi(c).web, '_blank', 'noopener');
 }
 async function loadTv(cacheOnly) {
@@ -427,7 +441,7 @@ function renderTv() {
 }
 document.addEventListener('click', e => {
   const rm = e.target.closest('[data-rmt]');
-  if (rm) { const c = CHANNELS.find(x => x.id === rm.dataset.rmt); if (c && confirm(`¿Quitar "${tvShort(c.name)}" de tu lista del celular?`)) saveTv(c, false); return; }
+  if (rm) { const c = CHANNELS.find(x => x.id === rm.dataset.rmt); if (c && confirm(`¿Quitar "${tvShort(c.name)}" de tu lista de ${EQ}?`)) saveTv(c, false); return; }
   const b = e.target.closest('[data-tv]'); if (!b) return;
   const c = CHANNELS.find(x => x.id === b.dataset.tv); if (!c) return;
   openTv(c);
@@ -444,14 +458,16 @@ function tvSt(s) {
   $('#tvVlc').textContent = w ? (s !== 'err' ? 'Web oficial ↗' : 'Abrir web oficial ↗') : 'Abrir en VLC';
   $('#tvFull').hidden = s === 'err';
 }
+const FR_BOX = 'allow-scripts allow-same-origin allow-forms allow-presentation';   // una página agregada a mano no puede sacarte de DJ Lewis ni abrir ventanas
 // reproductor del propio canal, dentro de un marco. La app no puede saber si falló: por eso siempre queda a la mano "Web oficial"
-function tvFrame(url) {
+function tvFrame(url, box) {
   const old = $('#tvFr'); if (old) old.remove();
   vid.hidden = !!url;
   if (!url) return;
   const f = document.createElement('iframe');
   f.id = 'tvFr'; f.title = 'Canal en vivo'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
   f.referrerPolicy = 'strict-origin-when-cross-origin';
+  if (box) f.sandbox = FR_BOX;
   f.onload = () => { if (f.isConnected) tvSt('emb'); };
   f.src = url; vid.after(f);
 }
@@ -466,7 +482,7 @@ function tvPlay(c) {
   if (vhls) { vhls.destroy(); vhls = null; }
   clearTimeout(T.waitT);
   const emb = tvEmb(c);
-  tvFrame(emb);
+  tvFrame(emb, ofi(c).box);
   if (emb) {
     vid.pause(); vid.removeAttribute('src'); vid.load();
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;   // lo maneja el reproductor del canal
@@ -790,11 +806,11 @@ function saveTv(c, on) {
     if (isSavedT(c)) return;
     MYT.push({ id: c.id, name: c.name, url: c.url, logo: c.logo, q: c.q, cat: c.cat });
     pcSend('tv', { name: c.name, url: c.url, logo: c.logo || '', q: c.q || 0, cat: c.cat || '' });
-    toast(GH.key ? '☆ Canal guardado en el celular y mandado a la PC.' : '☆ Canal guardado en tu lista del celular.<br><small>Para que llegue a la PC, pon la clave en 🔄 Pasar.</small>', '', 3500);
+    toast(GH.key ? `☆ Canal guardado en ${EQ} y mandado a la PC.` : `☆ Canal guardado en ${EQ}.<br><small>${VLC_OK ? 'Para que llegue a la PC, pon la clave en 🔄 Pasar.' : 'Para verlo en todos tus equipos, agrégalo desde el celular.'}</small>`, '', 3500);
   } else {
     MYT = MYT.filter(x => x.id !== c.id);
     if (T.cur && T.cur.id === c.id) tvStop();
-    toast('Canal quitado de tu lista del celular.', '', 2200);
+    toast(`Canal quitado de ${EQ}.`, '', 2200);
   }
   LS.set('myT', MYT);
   loadTv(true).then(() => { renderTv(); renderSync(); renderFind(); if (T.cur) $('#tvSave').hidden = isSavedT(T.cur); });
@@ -938,6 +954,121 @@ $('#yaGo').onclick = async () => {
   toast(GH.key ? '➕ Video agregado y mandado a la PC.' : '➕ Video agregado en el celular.<br><small>Para que llegue a la PC, pon la clave en 🔄 Pasar.</small>', '', 3500);
 };
 
+// ➕ Agregar canal (22/12): por nombre (va a 🔍 Buscar) o pegando un enlace. Se prueba y se ve antes de guardarlo.
+const TA = { url: '', alt: '', seq: 0, hls: null, t: 0 };
+const urlId = u => { let h = 0; for (const ch of u) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'mt_' + h.toString(36); };
+function taClean() {                        // apaga la prueba anterior
+  TA.seq++; clearTimeout(TA.t); TA.url = ''; TA.alt = '';
+  if (TA.hls) { TA.hls.destroy(); TA.hls = null; }
+  $('#taView').innerHTML = ''; $('#taView').hidden = true; $('#taMsg').hidden = true; $('#taSaveBox').hidden = true;
+  $('#taYes').textContent = '☆ Guardar canal'; $('#taBad').hidden = true; $('#taDlg .ta').classList.remove('tested');
+}
+function taOpen(url) {
+  taClean(); $('#taUrl').value = url || ''; $('#taName').value = ''; $('#taDlg').hidden = false;
+  if (url) taTest(); else setTimeout(() => $('#taUrl').focus(), 50);
+}
+function taClose() { taClean(); $('#taDlg').hidden = true; }
+const taMsg = (cls, html) => { const m = $('#taMsg'); m.className = 'tamsg ' + cls; m.innerHTML = html; m.hidden = false; $('#taDlg .ta').classList.add('tested'); };
+function taOffer(url, name) {               // ya se puede guardar
+  TA.url = url; $('#taSaveBox').hidden = false;
+  if (name && !$('#taName').value) $('#taName').value = name.slice(0, 60);
+  $('#taSaveBox').scrollIntoView({ block: 'nearest' });
+}
+function taFrame(src, box) {
+  const f = document.createElement('iframe');
+  f.title = 'Prueba del canal'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin'; if (box) f.sandbox = FR_BOX;
+  f.src = src; $('#taView').innerHTML = ''; $('#taView').append(f); $('#taView').hidden = false;
+}
+function taAsk(url, alt, name, extra) {     // la app no puede saber si un marco se ve: se le pregunta a la persona
+  const L = linkOf(url); taFrame(L.emb, L.box);
+  taMsg('ask', `<b>¿Ves el canal en la prueba?</b><br>Espera unos segundos. Si aparece ▶, tócalo. Si queda en negro, toca <b>No se ve</b>.${extra ? '<br>' + extra : ''}`);
+  taOffer(url, name); TA.alt = alt; $('#taYes').textContent = '✓ Sí, guardar'; $('#taBad').hidden = false;
+}
+// ¿qué hay en ese enlace? 'hls' = lista de video · 'web' = página · '' = no responde o no deja mirar
+async function taPeek(url) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, cache: 'no-store', credentials: 'omit' });
+    if (!r.ok) return '';
+    const rd = r.body.getReader(), x = await rd.read(); rd.cancel().catch(() => { });
+    const s = new TextDecoder().decode((x.value || new Uint8Array()).slice(0, 400));
+    return s.includes('#EXTM3U') ? 'hls' : 'web';
+  } catch { return ''; } finally { clearTimeout(t); }
+}
+function taVideo(url, seq) {                // reproduce la lista de video; responde true si llega a verse
+  return new Promise(ok => {
+    const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.autoplay = true;
+    $('#taView').innerHTML = ''; $('#taView').append(v); $('#taView').hidden = false;
+    const end = x => { clearTimeout(TA.t); ok(x && seq === TA.seq); };
+    TA.t = setTimeout(() => end(v.readyState >= 2), 20000);
+    v.addEventListener('loadeddata', () => end(true)); v.addEventListener('error', () => { if (v.getAttribute('src')) end(false); });
+    const go = () => v.play().catch(() => { });
+    if (!(window.MediaSource || window.ManagedMediaSource)) { v.src = url; go(); return; }
+    loadHls().then(H => {
+      if (seq !== TA.seq) return ok(false);
+      if (!H || !H.isSupported()) { v.src = url; go(); return; }
+      TA.hls = new H({ maxBufferLength: 10 });
+      TA.hls.on(H.Events.ERROR, (e, d) => { if (d && d.fatal) end(false); });
+      TA.hls.loadSource(url); TA.hls.attachMedia(v); go();
+    });
+  });
+}
+async function taTest() {
+  let u = $('#taUrl').value.trim(); taClean(); const seq = TA.seq;
+  if (/^UC[\w-]{22}$/.test(u)) u = 'https://www.youtube.com/channel/' + u;
+  if (!/^https?:\/\//i.test(u) && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u)) u = 'https://' + u;
+  let U = null; try { U = new URL(u); } catch { }
+  if (!U || !/^https?:$/.test(U.protocol) || /\s/.test(u)) { taMsg('bad', '<b>Eso no parece un enlace.</b><br>Debe empezar con https:// o http://'); return; }
+  if (u.length > 580) { taMsg('bad', '<b>Ese enlace es demasiado largo.</b>'); return; }
+  quiet();                                  // que no suene otra cosa durante la prueba
+  if (/(^|\.)(youtube\.com|youtu\.be)$/i.test(U.hostname)) {
+    const ch = u.match(/\/channel\/(UC[\w-]{22})/), id = ytIdOf(u);
+    if (ch) { const base = 'https://www.youtube.com/channel/' + ch[1]; taAsk(base, base + '#dj=lista', '', ''); return; }
+    if (id) {
+      const inf = await ytInfo(id); if (seq !== TA.seq) return;
+      taAsk('https://www.youtube.com/watch?v=' + id, '', inf ? inf.artist : '', '<small>⚠ Este enlace es de una sola transmisión: dejará de servir cuando termine. Para que dure, pega el <b>ID del canal</b>.</small>'); return;
+    }
+    taMsg('ask', '<b>De YouTube necesito el ID del canal.</b><br>En la PC, abre el canal en YouTube, toca <b>…más</b> junto a su descripción, luego <b>Compartir canal → Copiar ID del canal</b>, y pégalo aquí (empieza con UC).'); return;
+  }
+  u = u.replace(/#.*$/, '');
+  const m3u = /\.m3u8?(\?|$)/i.test(u), saved = CHANNELS.find(c => c.url === u || c.url.replace(/#dj=\w+$/, '') === u);
+  if (saved) { taMsg('ask', `Ese enlace ya está en tu lista: <b>${esc(tvShort(saved.name))}</b>.`); return; }
+  taMsg('wait', 'Probando el enlace…');
+  const sec = u.replace(/^http:/i, 'https:'), what = await taPeek(sec); if (seq !== TA.seq) return;     // si es http, primero intenta su versión segura
+  if (what === 'hls') {
+    const ok = await taVideo(sec, seq); if (seq !== TA.seq) return;
+    if (ok) { taMsg('ok', '<b>✓ Se ve aquí</b>, dentro de DJ Lewis.'); taOffer(sec); return; }
+    $('#taView').innerHTML = ''; $('#taView').hidden = true;
+    if (/^https:/i.test(u)) { taMsg('bad', '<b>No funciona.</b><br>El enlace responde, pero el video no carga.'); return; }
+  }
+  if (/^http:/i.test(u)) {
+    if (m3u || /:\d+\//.test(u)) taMsg('vlc', '<b>Solo con VLC.</b><br>Empieza con http y el navegador lo bloquea. Se puede guardar para el celular y el programa de tu PC. <small>No pude comprobar si está transmitiendo.</small>');
+    else { taMsg('vlc', '<b>Es una página sin https.</b><br>No se puede ver aquí dentro: se guarda como <b>Web oficial ↗</b> y se abre en otra pestaña.'); u += '#dj=web'; }
+    taOffer(u); return;
+  }
+  if (m3u) { taMsg('bad', '<b>No funciona.</b><br>No responde, o el canal no permite verlo desde otras páginas.'); return; }
+  taAsk(u + '#dj=emb', u + '#dj=web', '', '');
+}
+$('#taGo').onclick = taTest;
+$('#taUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); taTest(); } });
+$('#taNo').onclick = taClose;
+$('#taFind').onclick = () => { taClose(); goFind('tv'); };
+$('#taBad').onclick = () => {               // "No se ve": prueba la otra forma, si la hay
+  const alt = TA.alt, name = $('#taName').value;
+  if (/#dj=lista$/.test(alt)) { taClean(); taAsk(alt, '', name, '<small>Probando con su lista "En vivo".</small>'); return; }
+  taClean();
+  if (alt) { taMsg('vlc', '<b>Esa página no se deja ver aquí dentro.</b><br>Se puede guardar como <b>Web oficial ↗</b>: se abre en otra pestaña.'); taOffer(alt, name); }
+  else taMsg('bad', '<b>No se puede agregar.</b><br>Puede que el canal no esté transmitiendo ahora. Prueba más tarde.');
+};
+$('#taYes').onclick = () => {
+  const name = $('#taName').value.trim(), url = TA.url; if (!url) return;
+  if (!name) { $('#taName').focus(); toast('Escribe el nombre del canal.', 'bad', 2500); return; }
+  const c = { id: urlId(url), name, url, logo: '', q: 0, cat: 'Agregado' };
+  taClose();
+  if (isSavedT(c)) { toast('Ese canal ya está en tu lista.', '', 2500); return; }
+  saveTv(c, true); document.querySelector('.tabs [data-p=pgTv]').click();
+};
 const F = { kind: 'radio', scope: LS.get('fScope', 'PE'), cat: '', res: [], seq: 0, q: '' };
 const RD_GEN = ['Cumbia', 'Salsa', 'Rock', 'Baladas', 'Huayno', 'Romántica', 'Noticias', 'Reggaetón'];
 const TV_CATS = [['', 'Todos'], ['News', 'Noticias'], ['Music', 'Música'], ['Kids', 'Infantil'], ['Sports', 'Deportes'], ['Entertainment', 'Entretenimiento'], ['Religious', 'Religión'], ['General', 'General']];
@@ -976,7 +1107,7 @@ function goFind(kind) {
   toast(kind === 'radio' ? 'Busca la radio y toca ☆ para guardarla.' : 'Busca el canal y toca ☆ para guardarlo.', '', 3000);
 }
 $('#rAdd').onclick = () => goFind('radio');
-$('#tAdd').onclick = () => goFind('tv');
+$('#tAdd').onclick = () => taOpen('');
 $('#fForm').addEventListener('submit', e => { e.preventDefault(); $('#fq').blur(); find(); });
 let fT = 0;
 $('#fq').addEventListener('input', () => { if (F.kind === 'tv') { clearTimeout(fT); fT = setTimeout(find, 250); } });   // la TV filtra al escribir
@@ -1032,7 +1163,9 @@ async function iptvList() {
   return list;
 }
 async function find() {
-  const q = $('#fq').value.trim(), seq = ++F.seq;
+  const q = $('#fq').value.trim();
+  if (F.kind === 'tv' && /^https?:\/\/\S+$/i.test(q)) { $('#fq').value = ''; taOpen(q); return; }     // pegaron un enlace en el buscador de canales
+  const seq = ++F.seq;
   F.q = q;
   $('#fInfo').textContent = 'Buscando…'; $('#fList').innerHTML = '';
   try {
@@ -1470,7 +1603,7 @@ window.addEventListener('popstate', () => {
 });
 function backPressed() {
   const dlg = [...document.querySelectorAll('.dlg')].find(d => !d.hidden);
-  if (dlg) { const b = dlg.querySelector('#byeNo,#vlcNo,#yaNo,#howOk'); if (b) b.click(); else dlg.hidden = true; return; }
+  if (dlg) { const b = dlg.querySelector('#byeNo,#vlcNo,#yaNo,#taNo,#howOk'); if (b) b.click(); else dlg.hidden = true; return; }
   if (M.full) { muFull(false); return; }               // (la marca vuelve con tu próximo toque)
   if (!$('#sheet').hidden) { closeSheet(); return; }
   if ($('#menu').classList.contains('open')) { menuOpen(false); return; }
