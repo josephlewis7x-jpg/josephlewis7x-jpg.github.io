@@ -403,6 +403,29 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
 .tamsg { border-radius: 10px; padding: 9px 12px; font-size: 13.5px; line-height: 1.45; background: rgba(255,255,255,.07); }
 .tamsg b { font-size: inherit; }
 .tamsg.ok { background: #173d2a; color: #7df0bd; } .tamsg.vlc, .tamsg.ask { background: #4a2c08; color: #ffcf8f; } .tamsg.bad { background: #4a1620; color: #ffb0ba; }
+/* (22/12) Mi música: botones de línea y neón celeste a rosado, como la barra de la PC */
+.li { width: 18px; height: 18px; flex: none; pointer-events: none; }
+.mpill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1.5px solid #33458f; border-radius: 18px; font-size: 13px; color: #c3cff5; background: none; white-space: nowrap; }
+.mpill .li { width: 16px; height: 16px; }
+.mpill:hover { color: #fff; border-color: #35d0ff; }
+.mpill.on { color: #fff; border-color: transparent; background: linear-gradient(#18235c, #18235c) padding-box, linear-gradient(100deg, #35d0ff, #e64bd0) border-box; }
+.muqk { display: flex; flex-wrap: wrap; gap: 7px; }
+.muqk button.mpill { gap: 6px; padding: 7px 12px; border-radius: 18px; font-size: 13px; box-shadow: none; }
+.muqk button.mpill:not(.on) { border: 1.5px solid #33458f; background: none; } .muqk button.mpill:not(.on):hover { border-color: #35d0ff; }
+.muqk button.mpill.on { border: 1.5px solid transparent; background: linear-gradient(#18235c, #18235c) padding-box, linear-gradient(100deg, #35d0ff, #e64bd0) border-box; }
+.ch.mu .num.nw { display: none; }
+.ch.mu .fa { background: none; border-color: transparent; color: #93a4d8; }
+.ch.mu .fa:hover { color: #fff; border-color: #35d0ff; }
+.ch.mu .fa.in { color: #fff; border: 1.5px solid transparent; background: linear-gradient(#18235c, #18235c) padding-box, linear-gradient(100deg, #35d0ff, #e64bd0) border-box; }
+.ch.mu.on { background: #18235c; } .ch.mu.on .ct b { color: #6fdcff; }
+.mufull .cb { display: grid; place-items: center; color: #b9c6f2; } .mufull .cb:hover { color: #fff; } .mufull .cb .li { width: 24px; height: 24px; } .mufull .cb.sm .li { width: 20px; height: 20px; }
+.mufull .cb.big { color: #fff; border: 2px solid transparent; box-shadow: 0 0 14px -2px #35d0ff; background: linear-gradient(#18235c, #18235c) padding-box, linear-gradient(120deg, #35d0ff, #e64bd0) border-box; } .mufull .cb.big .li { width: 28px; height: 28px; }
+.mufull .cb.sm.on { color: #35d0ff; } .mufull .cb.sm.on .li { filter: drop-shadow(0 0 5px #35d0ff); }
+.mufull .vlab { background: linear-gradient(135deg, #35d0ff, #e64bd0); color: #071030; }
+#muSeek { -webkit-appearance: none; appearance: none; background: none; cursor: pointer; }
+#muSeek::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #35d0ff, #e64bd0) 0 0 / var(--p, 0%) 100% no-repeat, #26336c; }
+#muSeek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 7px #35d0ff; }
+#muSeek::-moz-range-track { height: 4px; border-radius: 2px; background: #26336c; } #muSeek::-moz-range-progress { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #35d0ff, #e64bd0); } #muSeek::-moz-range-thumb { width: 14px; height: 14px; border: 0; background: #fff; }
 /* (22/12) Menú: iconos de línea; --a y --b son los dos colores de cada opción (los pone app.js) */
 .nvbg, .tabs .ico { display: none; }
 .ln { display: block; width: 26px; height: 26px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -501,6 +524,24 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
   #pgYt.playing .note { grid-column: 2; grid-row: 3; margin: 8px 0 0; font-size: 12px; }
   .seg { max-width: 360px; }
   #pgMu { max-width: 860px; margin: 0 auto; }
+  /* Mi música en PC y TV: canciones numeradas y, si suena algo, el reproductor a la izquierda */
+  .ch.mu .num, .ch.mu .num.nw { display: flex; justify-content: center; width: 28px; color: #6d7db4; font-weight: 500; } .ch.mu.on .num { color: #35d0ff; }
+  .ch.mu .num .eq { position: static; display: flex; align-items: flex-end; gap: 2px; height: 14px; background: none; } .ch.mu .num .eq i { width: 3px; background: #35d0ff; animation: eq .9s infinite ease-in-out; }
+  .ch.mu .art.muini { display: none; }
+  #muList.list { gap: 0; } #muList .ch.mu { padding: 6px 8px; border-radius: 10px; border-bottom: 1px solid #121b45; } #muList .ch.mu:hover:not(.on) { background: #0f1845; }
+  html { scrollbar-color: #33458f transparent; } #ytList, #tvList, #muList, .glist, .dlgc { scrollbar-width: thin; }
+  body.mu-dock { padding-bottom: 0; }
+  #pgMu.on.playing { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); grid-template-rows: repeat(6, auto) minmax(0, 1fr) auto; column-gap: 22px; max-width: 1240px; height: calc(100vh - 98px); }
+  #pgMu.playing > * { grid-column: 2; min-width: 0; }
+  #pgMu.playing .phd { grid-row: 1; } #pgMu.playing #muResume { grid-row: 2; } #pgMu.playing #muLoad { grid-row: 3; } #pgMu.playing #muSbox { grid-row: 4; max-width: none; } #pgMu.playing #muChips { grid-row: 5; } #pgMu.playing #muLh { grid-row: 6; }
+  #pgMu.playing #muList { grid-row: 7; min-height: 0; overflow-y: auto; padding-right: 6px; } #pgMu.playing #muList .ch { flex: none; }
+  #pgMu.playing #muEmpty { grid-row: 7; } #pgMu.playing .note { display: none; }
+  #pgMu.playing #muBox { grid-column: 1; grid-row: 1 / 9; align-self: start; max-height: 100%; box-sizing: border-box; position: static; z-index: auto; animation: none; padding: 14px 20px 18px; border: 2px solid transparent; border-radius: 22px;
+    background: linear-gradient(#0b1338, #0b1338) padding-box, linear-gradient(120deg, #35d0ff, #e64bd0) border-box; }
+  #muFullClose, #muFullFila { display: none; } .muf-top { justify-content: center; margin-bottom: 10px; font-size: 11px; }
+  #muBox .vinyl { width: clamp(120px, calc(100vh - 420px), 300px); max-width: 100%; margin: 4px auto 16px; } #muBox .vlab { font-size: 26px; }
+  #muBox .muf-t b { font-size: 18px; overflow-wrap: anywhere; } #muBox .muf-t small { margin: 3px 0 8px; }
+  #muBox .ctrl.mu { margin: 4px 0 12px; } #muBox .munx { padding: 8px 12px; }
   #pgPc, #pgSync { max-width: 640px; margin: 0 auto; }
 }
 @media (min-width: 900px) and (max-width: 1240px) and (min-height: 500px) { .tabs button { font-size: 11.5px; } }
