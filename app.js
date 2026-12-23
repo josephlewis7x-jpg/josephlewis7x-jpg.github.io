@@ -307,7 +307,32 @@ if ('mediaSession' in navigator) {
 let CHANNELS = [];
 // (12/12) ya no se recuerda "este canal falló → VLC" ni "sí a VLC para siempre": se borra lo guardado antes
 try { localStorage.removeItem('djm.tvVlc'); localStorage.removeItem('djm.vlcOk'); } catch { }
-const inApp = c => /^https:/i.test(c.url);
+// (22/12) En la PC y la TV no hay VLC de Android: se usa la señal oficial del canal. "in" = enlace seguro del canal, se ve aquí; "web" = su página en vivo, en otra pestaña.
+// Comprobados el 22/12/2026. Panamericana, Canal N y Nativa no tienen señal oficial que funcione.
+const VLC_OK = /Android/i.test(navigator.userAgent);
+const OFI = {
+  'atv': { in: 'https://ddycmnicl95kp.cloudfront.net/live/1wk5g7itgjof/master.m3u8', web: 'https://www.atv.pe/envivo-atv/' },
+  'latina': { web: 'https://www.latina.pe/vivo' },
+  'america tv': { web: 'https://tvgo.americatv.com.pe/canalesenvivo' },
+  'tv peru': { web: 'https://www.irtpplay.gob.pe/tvperu/envivo' },
+  'exitosa tv': { web: 'https://www.exitosanoticias.pe/tv/envivo' },
+  'rpp tv': { web: 'https://rpp.pe/tv-vivo' }
+};
+const ofi = c => (!VLC_OK && OFI[tvShort(c.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]) || {};
+const secure = c => /^https:/i.test(c.url);
+const tvSrc = c => secure(c) ? c.url : ofi(c).in || c.url;
+const inApp = c => secure(c) || !!ofi(c).in;
+const tvTag = c => inApp(c) ? '<span class="tag in">Aquí</span>' : ofi(c).web ? '<span class="tag web">Web oficial ↗</span>' : '<span class="tag vlc">VLC</span>';
+function openTv(c) {
+  if (inApp(c)) tvPlay(c); else if (ofi(c).web) openWeb(c); else askVlc(c);
+}
+function openWeb(c) {
+  if (P.state === 'live' || P.state === 'wait') toggle();     // que no suenen los dos a la vez
+  if (Y.cur) ytStop();
+  muOff();
+  if (T.cur) tvStop();
+  window.open(ofi(c).web, '_blank', 'noopener');
+}
 async function loadTv(cacheOnly) {
   let d = null;
   if (!cacheOnly) try { d = await getData('tv.json'); } catch { }
@@ -388,19 +413,20 @@ function chHtml(c) {
   const on = T.cur && T.cur.id === c.id;
   const sub = [c.cat, c.q ? (c.q >= 1080 ? 'HD' : c.q >= 720 ? 'HD 720' : 'SD') : ''].filter(Boolean).join(' · ');
   const art = `<span class="art" style="--h:${hue(c.name)}">${esc(initials(tvShort(c.name)))}${c.logo ? `<img src="${esc(c.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
-  return `<button class="ch${on ? ' on' : ''}" data-tv="${esc(c.id)}">${art}<span class="ct"><b>${c.mine ? '<span class="mine">📱</span> ' : ''}${esc(tvShort(c.name))}</b><small>${esc(sub)}</small></span>${inApp(c) ? '<span class="tag in">Aquí</span>' : '<span class="tag vlc">VLC</span>'}${c.mine ? `<span class="rm" role="button" aria-label="Quitar de mi lista" data-rmt="${esc(c.id)}">✕</span>` : ''}</button>`;
+  return `<button class="ch${on ? ' on' : ''}" data-tv="${esc(c.id)}">${art}<span class="ct"><b>${c.mine ? '<span class="mine">📱</span> ' : ''}${esc(tvShort(c.name))}</b><small>${esc(sub)}</small></span>${tvTag(c)}${c.mine ? `<span class="rm" role="button" aria-label="Quitar de mi lista" data-rmt="${esc(c.id)}">✕</span>` : ''}</button>`;
 }
 function renderTv() {
   const L = [...CHANNELS.filter(inApp), ...CHANNELS.filter(c => !inApp(c))];   // los que se ven aquí, primero
   $('#tvList').innerHTML = L.map(chHtml).join('');
   $('#tvEmpty').hidden = !!CHANNELS.length || !SYNC.ready;
+  if (!VLC_OK) $('#tvNote').innerHTML = '<span class="tag in">Aquí</span> se ve dentro de DJ Lewis. <span class="tag web">Web oficial ↗</span> abre la página del canal en otra pestaña. <span class="tag vlc">VLC</span> solo se ve en el celular.';
 }
 document.addEventListener('click', e => {
   const rm = e.target.closest('[data-rmt]');
   if (rm) { const c = CHANNELS.find(x => x.id === rm.dataset.rmt); if (c && confirm(`¿Quitar "${tvShort(c.name)}" de tu lista del celular?`)) saveTv(c, false); return; }
   const b = e.target.closest('[data-tv]'); if (!b) return;
   const c = CHANNELS.find(x => x.id === b.dataset.tv); if (!c) return;
-  if (inApp(c)) tvPlay(c); else askVlc(c);
+  openTv(c);
 });
 
 const vid = $('#vid');
@@ -409,7 +435,9 @@ let vhls = null;
 function tvSt(s) {
   T.state = s;
   $('#tvSt').innerHTML = { live: '<span class="live">● EN VIVO</span>', wait: '<span class="wait">Conectando…</span>', err: '<span class="err">⚠ No responde</span>' }[s] || '';
-  $('#tvVlc').hidden = s !== 'err';
+  const w = T.cur && ofi(T.cur).web;
+  $('#tvVlc').hidden = s !== 'err' || !(VLC_OK || w);
+  $('#tvVlc').textContent = w ? 'Abrir web oficial ↗' : 'Abrir en VLC';
   $('#tvFull').hidden = s === 'err';
 }
 function tvPlay(c) {
@@ -427,12 +455,12 @@ function tvPlay(c) {
   if (window.MediaSource || window.ManagedMediaSource) {
     loadHls().then(H => {
       if (T.cur !== c) return;
-      if (!H || !H.isSupported()) { vid.src = c.url; vgo(); return; }
+      if (!H || !H.isSupported()) { vid.src = tvSrc(c); vgo(); return; }
       vhls = new H({ maxBufferLength: 20 });
       vhls.on(H.Events.ERROR, (e, d) => { if (d && d.fatal) tvFail(); });
-      vhls.loadSource(c.url); vhls.attachMedia(vid); vgo();
+      vhls.loadSource(tvSrc(c)); vhls.attachMedia(vid); vgo();
     });
-  } else { vid.src = c.url; vgo(); }
+  } else { vid.src = tvSrc(c); vgo(); }
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: tvShort(c.name), artist: 'TV en vivo', album: 'DJ Lewis',
     artwork: c.logo ? [{ src: c.logo, sizes: '512x512' }] : [] });
   window.scrollTo(0, 0);
@@ -443,7 +471,7 @@ function tvFail() {
   if (vhls) { vhls.destroy(); vhls = null; }
   vid.removeAttribute('src'); vid.load();
   tvSt('err');
-  toast(`<b>${esc(tvShort(T.cur.name))}</b> no responde ahora.<br><small>Tócalo otra vez en un rato. Si sigue sin verse, puedes usar "Abrir en VLC".</small>`, 'bad', 6000);
+  toast(`<b>${esc(tvShort(T.cur.name))}</b> no responde ahora.<br><small>Tócalo otra vez en un rato.${VLC_OK ? ' Si sigue sin verse, puedes usar "Abrir en VLC".' : ofi(T.cur).web ? ' O usa "Abrir web oficial".' : ''}</small>`, 'bad', 6000);
 }
 function tvStop() {
   clearTimeout(T.waitT);
@@ -456,7 +484,7 @@ function tvStop() {
 vid.addEventListener('playing', () => { clearTimeout(T.waitT); tvSt('live'); });
 vid.addEventListener('error', () => { if (T.cur && vid.getAttribute('src')) tvFail(); });
 $('#tvStop').onclick = tvStop;
-$('#tvVlc').onclick = () => T.cur && askVlc(T.cur);
+$('#tvVlc').onclick = () => T.cur && (ofi(T.cur).web ? openWeb(T.cur) : askVlc(T.cur));
 $('#tvFull').onclick = () => {
   const el = vid;
   const fs = el.requestFullscreen ? el.requestFullscreen() : el.webkitEnterFullscreen ? (el.webkitEnterFullscreen(), Promise.resolve()) : Promise.reject();
@@ -473,10 +501,10 @@ function vlcLink(c) {
 }
 let vlcPending = null;
 function askVlc(c) {
+  if (!VLC_OK) { toast(`<b>${esc(tvShort(c.name))}</b> no se puede ver en la PC ni en la TV.<br><small>No tiene señal oficial en internet. Ábrelo en el celular (con VLC) o en el programa DJ Lewis de tu PC.</small>`, 'bad', 6000); return; }
   vlcPending = c; $('#vlcDlg').hidden = false;      // siempre pregunta antes de salir de la app
 }
 function openVlc(c) {
-  if (!/Android/i.test(navigator.userAgent)) { toast('Abrir en VLC funciona en el celular Android.', 'bad'); return; }
   if (P.state === 'live' || P.state === 'wait') toggle();     // pausa la radio
   if (T.cur) tvStop();
   location.href = vlcLink(c);
@@ -1012,10 +1040,10 @@ function renderFind() {
         <button class="rb${playing ? ' pl' : ''}" data-fi="${i}" data-fa="play" aria-label="Escuchar">${playing ? '⏸' : '▶'}</button>
         <button class="rb${sv ? ' sv' : ''}" data-fi="${i}" data-fa="save" aria-label="${sv ? 'Guardada' : 'Guardar'}">${sv ? '✓' : '☆'}</button></div>`;
     }
-    const sv = isSavedT(r), app = /^https:/i.test(r.url);
+    const sv = isSavedT(r);
     const sub = [r.cat, r.q ? (r.q >= 720 ? 'HD' : 'SD') : '', r.off ? 'no siempre al aire' : ''].filter(Boolean).join(' · ');
     const art = `<span class="art" style="--h:${hue(r.name)}">${esc(initials(r.name))}${r.logo ? `<img src="${esc(r.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
-    return `<div class="res tv">${art}<span class="ct"><b>${esc(r.name)}</b><small>${pcTag('tv', r)}${esc(sub)}</small></span>${app ? '<span class="tag in">Aquí</span>' : '<span class="tag vlc">VLC</span>'}
+    return `<div class="res tv">${art}<span class="ct"><b>${esc(r.name)}</b><small>${pcTag('tv', r)}${esc(sub)}</small></span>${tvTag(r)}
       <button class="rb" data-fi="${i}" data-fa="play" aria-label="Ver">▶</button>
       <button class="rb${sv ? ' sv' : ''}" data-fi="${i}" data-fa="save" aria-label="${sv ? 'Guardado' : 'Guardar'}">${sv ? '✓' : '☆'}</button></div>`;
   }).join('');
@@ -1038,7 +1066,7 @@ $('#fList').addEventListener('click', e => {
     const have = CHANNELS.find(x => x.url === r.url);
     if (b.dataset.fa === 'play') {
       const c = have || r;
-      if (inApp(c)) { document.querySelector('.tabs [data-p=pgTv]').click(); tvPlay(c); } else askVlc(c);
+      if (inApp(c)) { document.querySelector('.tabs [data-p=pgTv]').click(); tvPlay(c); } else openTv(c);
     } else {
       if (!have) saveTv(r, true);
       else if (have.mine) { if (confirm(`¿Quitar "${r.name}" de tu lista del celular?`)) saveTv(have, false); }

@@ -125,7 +125,7 @@ body.no-mini .mini { display: none; }
 .ch .ct { flex: 1; min-width: 0; } .ch .ct b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ch .ct small { color: var(--muted); font-size: 12px; }
 .tag { display: inline-block; font-size: 12px; border-radius: 6px; padding: 2px 7px; flex: none; }
-.tag.in { background: #173d2a; color: var(--ok); } .tag.vlc { background: #4a2c08; color: var(--warn); }
+.tag.in { background: #173d2a; color: var(--ok); } .tag.vlc { background: #4a2c08; color: var(--warn); } .tag.web { background: #17306e; color: #9cc4ff; white-space: nowrap; }
 .dlg { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 20px; }
 .dlgc { background: var(--card2); border-radius: 18px; padding: 20px; text-align: center; max-width: 340px; }
 .dlgc .big { font-size: 40px; } .dlgc b { font-size: 17px; } .dlgc p { color: var(--muted); font-size: 14px; }
