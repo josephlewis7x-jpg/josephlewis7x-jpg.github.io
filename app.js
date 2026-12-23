@@ -650,13 +650,13 @@ $('#ytGen').addEventListener('click', e => {
 // (20/12) Pantalla grande (laptop, TV): mientras suena un video, la página pasa a "video a la izquierda, lista a la derecha" (CSS)
 new MutationObserver(() => $('#pgYt').classList.toggle('playing', !$('#ytBox').hidden))
   .observe($('#ytBox'), { attributes: true, attributeFilter: ['hidden'] });
-// (22/12) Lo mismo en TV: el canal a la izquierda, lo más grande posible, y los demás canales a la derecha (CSS). body.tv-on = se está viendo un canal en la pestaña TV
+// (22/12) Lo mismo en TV: el canal a la izquierda, lo más grande posible, y los demás canales a la derecha (CSS). body.tv-on = se está viendo un canal en TV o un video en YouTube
 function tvWide() {
   const on = !$('#tvBox').hidden;
   $('#pgTv').classList.toggle('playing', on);
-  document.body.classList.toggle('tv-on', on && $('#pgTv').classList.contains('on'));
+  document.body.classList.toggle('tv-on', (on && $('#pgTv').classList.contains('on')) || (!$('#ytBox').hidden && $('#pgYt').classList.contains('on')));
 }
-{ const o = new MutationObserver(tvWide); o.observe($('#tvBox'), { attributes: true, attributeFilter: ['hidden'] }); o.observe($('#pgTv'), { attributes: true, attributeFilter: ['class'] }); }
+{ const o = new MutationObserver(tvWide); o.observe($('#tvBox'), { attributes: true, attributeFilter: ['hidden'] }); o.observe($('#pgTv'), { attributes: true, attributeFilter: ['class'] }); o.observe($('#ytBox'), { attributes: true, attributeFilter: ['hidden'] }); o.observe($('#pgYt'), { attributes: true, attributeFilter: ['class'] }); }
 // (18/12) Fila: arrastrar un video desde sus rayitas ≡ para cambiar su turno
 let YDR = null;
 $('#ytList').addEventListener('pointerdown', e => {

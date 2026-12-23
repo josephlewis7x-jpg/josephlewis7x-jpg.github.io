@@ -444,9 +444,7 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
   #pgYt:not(.playing) .cards .fa:hover { border-color: var(--pink); background: var(--sel); }
   #pgYt:not(.playing) .cards .fa.in:hover { background: var(--grad); }
   #pgYt:not(.playing) .cards .fa .m { display: none; } #pgYt:not(.playing) .cards .fa .w { display: inline; }
-  #pgYt.playing #ytList { max-height: calc(100vh - 150px); }
   #pgYt.playing #ytBox { z-index: auto; }                      /* que la lista de Géneros se abra encima del video */
-  #pgYt.playing .ytframe { max-height: calc(100vh - 230px); }  /* que los botones del video no queden fuera de la pantalla */
   #ytBox .tvbar { justify-content: flex-start; gap: 8px; } #ytBox .tvbar .pill { padding: 5px 13px; font-size: 13px; }
   #ytStop { margin-left: auto; }
   /* las demás pantallas */
@@ -466,8 +464,24 @@ body.mufull-on .fab, body.mufull-on .mumini { display: none !important; }
   #pgTv.playing #tvList { grid-column: 2; grid-row: 2; display: flex; gap: 8px; min-height: 0; overflow-y: auto; padding: 2px 6px 2px 2px; }
   #pgTv.playing #tvList .ch { flex: none; }
   #pgTv.playing .note { grid-column: 2; grid-row: 3; margin: 8px 0 0; font-size: 12px; }
+  /* YouTube con un video sonando: igual que TV. El video al máximo; Fila, Todos, Géneros, Agregar y la lista, a la derecha */
+  #pgYt.on.playing { --yw: min(calc((100vh - 142px) * 16 / 9), calc(100vw - 392px)); grid-template-columns: var(--yw) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 16px; align-items: stretch;
+    width: calc(100vw - 36px); margin-left: calc(50% - 50vw + 18px); height: calc(100vh - 86px); }
+  #pgYt.playing #ytBox { grid-column: 1; grid-row: 1 / 4; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 0; border-radius: 0; overflow: visible; }
+  #pgYt.playing .ytframe { grid-column: 1 / -1; border-radius: 10px; overflow: hidden; }
+  #pgYt.playing #ytBox .ytname { grid-column: 1; grid-row: 2; padding: 9px 2px 0; font-size: 14px; font-weight: 500; }
+  #pgYt.playing #ytUp { grid-column: 1; grid-row: 3; padding: 1px 2px 0; min-width: 0; }
+  #pgYt.playing #ytBox .tvbar { grid-column: 2; grid-row: 2 / 4; align-self: center; padding: 8px 0 0; gap: 6px; }
+  #pgYt.playing #ytTop { grid-column: 2; grid-row: 1; position: relative; top: auto; flex-wrap: wrap; margin: 0 0 8px; padding: 0 0 10px; }
+  #pgYt.playing .ytgen { order: 4; flex: 1 0 100%; }
+  #pgYt.playing .ytgen .gbtn, #pgYt.playing .ytgen .glist { width: 100%; }
+  #pgYt.playing #ytList { grid-column: 2; grid-row: 2; max-height: none; min-height: 0; padding: 2px 6px 2px 2px; }
+  #pgYt.playing #ytList .ch { flex: none; }
+  #pgYt.playing #ytEmpty { grid-column: 2; grid-row: 2; }
+  #pgYt.playing .note { grid-column: 2; grid-row: 3; margin: 8px 0 0; font-size: 12px; }
   .seg { max-width: 360px; }
   #pgMu { max-width: 860px; margin: 0 auto; }
   #pgPc, #pgSync { max-width: 640px; margin: 0 auto; }
 }
 @media (min-width: 900px) and (max-width: 1240px) and (min-height: 500px) { .tabs .ico { display: none; } .tabs button { padding: 6px 9px; font-size: 13px; } }
+@media (min-width: 900px) and (max-width: 1500px) and (min-height: 500px) { #pgYt.playing #ytBox .lb { display: none; } }
