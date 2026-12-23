@@ -309,7 +309,8 @@ let CHANNELS = [];
 try { localStorage.removeItem('djm.tvVlc'); localStorage.removeItem('djm.vlcOk'); } catch { }
 // (22/12) En la PC y la TV no hay VLC de Android: se usa la señal oficial del canal. "in" = enlace seguro del canal, se ve aquí;
 // "emb" = el reproductor del propio canal (o su YouTube oficial) dentro de DJ Lewis; "web" = su página en vivo, en otra pestaña.
-// Comprobados el 22/12/2026. Panamericana, Canal N y Nativa no tienen señal oficial que funcione.
+// Si hay "in" y "emb", se prueba primero "in" (directo, sin publicidad del reproductor) y, si falla, se pasa solo a "emb".
+// Comprobados el 22/12/2026. Nativa, TV Perú y RPP: enlaces de la lista pública Famelack. Panamericana y Canal N siguen sin señal que funcione aquí.
 // América TV prohíbe mostrar su reproductor en otras páginas: solo web. RPP y Exitosa también, por eso van con su YouTube oficial.
 const VLC_OK = /Android/i.test(navigator.userAgent), EQ = VLC_OK ? 'este celular' : 'este equipo';
 const YT_LIVE = 'https://www.youtube.com/embed/live_stream?autoplay=1&playsinline=1&rel=0&channel=';
@@ -317,9 +318,10 @@ const OFI = {
   'atv': { in: 'https://ddycmnicl95kp.cloudfront.net/live/1wk5g7itgjof/master.m3u8', web: 'https://www.atv.pe/envivo-atv/' },
   'latina': { emb: 'https://rudo.video/live/latina', web: 'https://www.latina.pe/vivo' },
   'america tv': { web: 'https://tvgo.americatv.com.pe/canalesenvivo' },
-  'tv peru': { emb: 'https://irtp-player.iblups.net/tvperuhd', web: 'https://www.irtpplay.gob.pe/tvperu/envivo' },
+  'nativa': { in: 'https://oneplay.iptvperu.tv:1936/static/nativa1.stream/chunks.m3u8' },
+  'tv peru': { in: 'https://cdnhd3.iblups.net/hls/2ee85c7a0aff45d4b0f05552d81cadb07.m3u8', emb: 'https://irtp-player.iblups.net/tvperuhd', web: 'https://www.irtpplay.gob.pe/tvperu/envivo' },
   'exitosa tv': { emb: YT_LIVE + 'UCxgO_rak_BKZP8VNVmYqbWg', web: 'https://www.exitosanoticias.pe/tv/envivo' },
-  'rpp tv': { emb: 'https://www.youtube.com/embed/videoseries?list=UULV5j8-2FT0ZMMBkmK72R4aeA&autoplay=1&playsinline=1&rel=0', web: 'https://rpp.pe/tv-vivo' }   // tiene varias transmisiones a la vez y YT_LIVE no elige: se usa su lista "En vivo" (la actual va primero)
+  'rpp tv': { in: 'https://redirector.rudo.video/hls-video/567ffde3fa319fadf3419efda25619456231dfea/rpptv/rpptv.smil/playlist.m3u8', emb: 'https://www.youtube.com/embed/videoseries?list=UULV5j8-2FT0ZMMBkmK72R4aeA&autoplay=1&playsinline=1&rel=0', web: 'https://rpp.pe/tv-vivo' }   // tiene varias transmisiones a la vez y YT_LIVE no elige: se usa su lista "En vivo" (la actual va primero)
 };
 // (22/12) Canales agregados con un enlace que no es de video: el tipo va en el mismo enlace, así viaja igual a la PC y a los demás equipos.
 // YouTube (canal o transmisión) · "#dj=emb" = página que se ve aquí dentro · "#dj=web" = página que se abre aparte · "#dj=lista" = lista "En vivo" del canal de YouTube
@@ -335,7 +337,8 @@ function linkOf(u) {
 const ofi = c => linkOf(c.url) || (!VLC_OK && OFI[tvShort(c.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]) || {};
 const secure = c => /^https:/i.test(c.url) && !linkOf(c.url);
 const tvSrc = c => secure(c) ? c.url : ofi(c).in || c.url;
-const tvEmb = c => secure(c) ? '' : ofi(c).emb || '';
+const IN_BAD = new Set();                   // canales cuyo enlace directo falló: se usa su reproductor oficial hasta recargar la app
+const tvEmb = c => secure(c) || (ofi(c).in && !IN_BAD.has(c.id)) ? '' : ofi(c).emb || '';
 const inApp = c => secure(c) || !!ofi(c).in || !!tvEmb(c);
 const tvTag = c => inApp(c) ? '<span class="tag in">Aquí</span>' : ofi(c).web ? '<span class="tag web">Web oficial ↗</span>' : '<span class="tag vlc">VLC</span>';
 function openTv(c) {
@@ -488,7 +491,7 @@ function tvPlay(c) {
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;   // lo maneja el reproductor del canal
     window.scrollTo(0, 0); return;
   }
-  T.waitT = setTimeout(() => { if (T.state === 'wait') tvFail(); }, 20000);
+  T.waitT = setTimeout(() => { if (T.state === 'wait') tvFail(); }, !secure(c) && ofi(c).in && ofi(c).emb ? 12000 : 20000);
   const vgo = () => vid.play().catch(() => { });
   if (window.MediaSource || window.ManagedMediaSource) {
     loadHls().then(H => {
@@ -508,6 +511,8 @@ function tvFail() {
   if (!T.cur) return;
   if (vhls) { vhls.destroy(); vhls = null; }
   vid.removeAttribute('src'); vid.load();
+  const c = T.cur, o = ofi(c);
+  if (!secure(c) && o.in && o.emb && !IN_BAD.has(c.id)) { IN_BAD.add(c.id); tvPlay(c); return; }   // el directo falló: reproductor oficial
   tvSt('err');
   toast(`<b>${esc(tvShort(T.cur.name))}</b> no responde ahora.<br><small>Tócalo otra vez en un rato.${VLC_OK ? ' Si sigue sin verse, puedes usar "Abrir en VLC".' : ofi(T.cur).web ? ' O usa "Abrir web oficial".' : ''}</small>`, 'bad', 6000);
 }
@@ -784,7 +789,7 @@ $('#ytOpen').onclick = () => {
   window.open('https://www.youtube.com/watch?v=' + Y.cur.id, '_blank');    // en Android abre la app de YouTube
 };
 
-// ---------- Buscador (M.5): radios de Radio Browser y canales de iptv-org; se guardan solo en el celular ----------
+// ---------- Buscador (M.5): radios de Radio Browser y canales de iptv-org y Famelack; se guardan solo en el celular ----------
 const isSavedR = s => RADIOS.some(r => r.id === s.id || (s.uuid && r.uuid === s.uuid) || r.orig === (s.orig || s.url) || r.url === s.url);
 const isSavedT = s => CHANNELS.some(c => c.id === s.id || c.url === s.url);
 function saveRadio(s, on) {
@@ -1138,12 +1143,38 @@ async function findRadios(q) {
   }
   return out;
 }
+// (22/12) Lista pública Famelack (github.com/famelack/famelack-data, licencia MIT): canales con enlace seguro, que se ven sin VLC
+async function famList() {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/famelack/famelack-data/main/tv/countries/pe.json', { cache: 'no-cache', signal: ctl.signal });
+    const j = r.ok ? await r.json() : null;
+    return Array.isArray(j) ? j : null;
+  } catch { return null; } finally { clearTimeout(t); }
+}
+const tvId = url => { let h = 0; for (const ch of url) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'mt_' + h.toString(36); };
+const tvKey = n => norm(tvShort(n)).replace(/[^a-z0-9+]/g, '');
+// une las dos listas: no repite enlaces, y si un canal solo estaba con "http" (VLC) se queda el enlace seguro
+function tvJoin(list, fam) {
+  const urls = new Set(list.map(c => c.url)), by = new Map(), plus = [], safe = new Set();
+  for (const c of list) { const k = tvKey(c.name); if (!by.has(k)) by.set(k, c); }
+  for (const f of fam) {
+    const name = String(f && f.name || '').trim(), S = (f && f.sources && f.sources.streams) || [];
+    const url = Array.isArray(S) ? S.find(u => /^https:\/\//i.test(u)) : '';
+    if (!name || !url || TV_HIDE.test(name)) continue;
+    const k = tvKey(name), b = by.get(k); safe.add(k);
+    if (S.some(u => urls.has(u))) continue;
+    urls.add(url);
+    plus.push({ id: tvId(url), name: b && /^https:/i.test(b.url) ? name + ' (opción 2)' : name, url, logo: b ? b.logo : '', q: 0, grp: b ? b.grp : 'Undefined', cat: b ? b.cat : 'Otros', off: false });
+  }
+  return [...list.filter(c => /^https:/i.test(c.url) || !safe.has(tvKey(c.name))), ...plus];
+}
 async function iptvList() {
-  const c = LS.get('iptv', null);
+  const c = LS.get('iptv2', null);
   if (c && Date.now() - c.at < 12 * 3600e3 && c.list && c.list.length) return c.list;
-  const r = await fetch('https://iptv-org.github.io/iptv/countries/pe.m3u', { cache: 'no-cache' });
-  if (!r.ok) throw new Error('iptv');
-  const lines = (await r.text()).split(/\r?\n/), list = [], seen = new Set();
+  const [r, fam] = await Promise.all([fetch('https://iptv-org.github.io/iptv/countries/pe.m3u', { cache: 'no-cache' }).catch(() => null), famList()]);
+  if (!(r && r.ok) && !fam) throw new Error('iptv');
+  const lines = (r && r.ok ? await r.text() : '').split(/\r?\n/), list = [], seen = new Set();
   for (let i = 0; i < lines.length; i++) {
     const L = lines[i]; if (!L.startsWith('#EXTINF')) continue;
     let url = ''; for (let k = i + 1; k < Math.min(i + 4, lines.length); k++) { const u = lines[k].trim(); if (u && !u.startsWith('#')) { url = u; break; } }
@@ -1155,12 +1186,12 @@ async function iptvList() {
     if (!name || TV_HIDE.test(name) || /xxx/i.test(at['group-title'] || '')) continue;
     const qm = full.match(/\((\d{3,4})[pi]\)/);
     seen.add(url);
-    let h = 0; for (const ch of url) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    list.push({ id: 'mt_' + h.toString(36), name, url, logo: /^https:/i.test(at['tvg-logo'] || '') ? at['tvg-logo'] : '', q: qm ? +qm[1] : 0,
+    list.push({ id: tvId(url), name, url, logo: /^https:/i.test(at['tvg-logo'] || '') ? at['tvg-logo'] : '', q: qm ? +qm[1] : 0,
       grp: at['group-title'] || '', cat: TV_CAT_ES[grp] || grp || 'Otros', off: /not 24\/7/i.test(full) });
   }
-  LS.set('iptv', { at: Date.now(), list });
-  return list;
+  const out = tvJoin(list, fam || []);
+  if (r && r.ok && fam) { LS.set('iptv2', { at: Date.now(), list: out }); try { localStorage.removeItem('djm.iptv'); } catch { } }   // solo se guarda si respondieron las dos
+  return out;
 }
 async function find() {
   const q = $('#fq').value.trim();
@@ -1174,8 +1205,8 @@ async function find() {
     else {
       const nq = norm(q);
       res = (await iptvList()).filter(c => (!nq || norm(c.name).includes(nq)) && (!F.cat || c.grp.split(';').includes(F.cat)));
-      res.sort((a, b) => (/^https:/i.test(b.url) - /^https:/i.test(a.url)) || a.name.localeCompare(b.name));   // los que se ven aquí, primero
-      res = res.slice(0, 80);
+      res.sort((a, b) => (inApp(b) - inApp(a)) || a.name.localeCompare(b.name));   // los que se ven aquí, primero
+      res = res.slice(0, 300);
     }
     if (seq !== F.seq) return;
     F.res = res;
